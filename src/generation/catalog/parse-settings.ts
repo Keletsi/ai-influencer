@@ -9,20 +9,19 @@ export function parseSettings(
     const value = raw[key];
     if (field.type === "enum") {
       const picked = typeof value === "string" ? value : field.default;
-      if (!field.values.includes(picked)) throw new Error(`Invalid ${key}`);
-      out[key] = picked;
+      /* Persisted settings outlive catalog edits (a removed resolution, a
+         tightened duration list). Repair rather than block the press. */
+      out[key] = field.values.includes(picked) ? picked : field.default;
       continue;
     }
     if (field.type === "number-enum") {
       const picked = typeof value === "number" ? value : field.default;
-      if (!field.values.includes(picked)) throw new Error(`Invalid ${key}`);
-      out[key] = picked;
+      out[key] = field.values.includes(picked) ? picked : field.default;
       continue;
     }
     if (field.type === "range") {
       const picked = typeof value === "number" ? value : field.default;
-      if (picked < field.min || picked > field.max) throw new Error(`Invalid ${key}`);
-      out[key] = picked;
+      out[key] = picked >= field.min && picked <= field.max ? picked : field.default;
       continue;
     }
     out[key] = typeof value === "boolean" ? value : field.default;

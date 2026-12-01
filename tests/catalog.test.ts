@@ -99,10 +99,15 @@ describe("live video constraints", () => {
 });
 
 describe("catalog settings", () => {
-  it("rejects a duration the provider does not serve", () => {
-    expect(() => parseSettings(getModel("or-mischief-1"), { duration: 4 })).toThrow(
-      "Invalid duration",
+  it("repairs a stale duration to the model default", () => {
+    expect(parseSettings(getModel("or-mischief-1"), { duration: 4 }).duration).toBe(5);
+  });
+
+  it("repairs a removed resolution and an out-of-range duration", () => {
+    expect(parseSettings(getModel("or-seedance-2-fast"), { resolution: "1080p" }).resolution).toBe(
+      "480p",
     );
+    expect(parseSettings(getModel("or-veo-3-1"), { duration: 5 }).duration).toBe(8);
   });
 
   it("accepts both Mischief durations and its resolutions", () => {
