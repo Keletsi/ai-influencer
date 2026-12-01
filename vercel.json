@@ -2,6 +2,34 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/generate",
+      "destination": "/api/studio?route=submit"
+    },
+    {
+      "source": "/api/generate/status",
+      "destination": "/api/studio?route=status"
+    },
+    {
+      "source": "/api/generate/runs",
+      "destination": "/api/studio?route=runs"
+    },
+    {
+      "source": "/api/generate/recover/:requestId",
+      "destination": "/api/studio?route=recover&requestId=:requestId"
+    },
+    {
+      "source": "/api/generate/content/:requestId/:index",
+      "destination": "/api/studio?route=content&requestId=:requestId&index=:index"
+    },
+    {
+      "source": "/api/uploads",
+      "destination": "/api/studio?route=uploads"
+    },
+    {
+      "source": "/api/providers/health",
+      "destination": "/api/studio?route=health"
+    },
+    {
       "source": "/((?!api/)[^.]*)",
       "destination": "/index.html"
     }
