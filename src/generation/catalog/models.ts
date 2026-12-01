@@ -532,7 +532,7 @@ export const orFluxVideoEdit: ModelEntry = {
   /* FLUX Video Edit preserves the source clip's geometry and duration and
      rejects aspect_ratio/duration outright, so the panel stays empty. */
   settings: {},
-  price: { usd: 0.03, unit: "second" },
+  price: { usd: 0.15, unit: "video", note: "≈5s source" },
 };
 
 export const orFluxVideoUpscale: ModelEntry = {

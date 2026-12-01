@@ -43,6 +43,10 @@ describe("rand-denominated model pricing", () => {
     expect(estimateModelCostCents("bytedance-seed/seedream-5-0-lite", { outputCount: 1 })).toBe(65);
   });
 
+  it("prices a clip edit as one flat video estimate", () => {
+    expect(estimateModelCostCents("black-forest-labs/flux-video-edit", {})).toBe(278);
+  });
+
   it("rejects missing duration, unknown models and unmeasured megapixel pricing", () => {
     expect(() => estimateModelCostCents("bytedance/seedance-2.0", {})).toThrow(PricingError);
     expect(() => estimateModelCostCents("unknown/model", { duration: 5 })).toThrow(PricingError);

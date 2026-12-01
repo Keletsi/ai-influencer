@@ -31,7 +31,7 @@ export const MODEL_PRICES = Object.freeze({
   "runway/gen-4.5": { usd: 0.12, unit: "second", surface: "video" },
   "runway/aleph-2": { usd: 0.28, unit: "second", surface: "video" },
   "black-forest-labs/flux-3-video": { usd: 0.17, unit: "second", surface: "video" },
-  "black-forest-labs/flux-video-edit": { usd: 0.03, unit: "second", surface: "video" },
+  "black-forest-labs/flux-video-edit": { usd: 0.15, unit: "video", surface: "video" },
   "black-forest-labs/flux-video-upscale": { usd: 0.035, unit: "megapixel-second", surface: "video" },
   "tbc/mischief-1": { usd: 0.005, unit: "second", surface: "video" },
   "heygen/heygen-video-1": { usd: 0.02, unit: "second", surface: "video" },
@@ -104,6 +104,13 @@ function pricedUnits(price, settings = {}) {
       );
     }
     return megapixelSeconds;
+  }
+
+  /* Clip editors derive their length from the source, which is not known when
+     the hold is placed. Charge one representative video up front; settlement
+     replaces it with the provider's measured usage cost. */
+  if (price.unit === "video") {
+    return 1;
   }
 
   throw new PricingError("This model does not have a supported credit price.");
