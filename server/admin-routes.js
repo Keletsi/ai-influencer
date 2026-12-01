@@ -22,7 +22,7 @@ function sendError(res, status, error, code) {
   return res.status(status).json({ error, ...(code ? { code } : {}) });
 }
 
-function errorResponse(res, error) {
+export function errorResponse(res, error) {
   if (error instanceof FirebaseConfigurationError) {
     return sendError(res, 503, error.message, error.code);
   }
@@ -32,7 +32,7 @@ function errorResponse(res, error) {
   return sendError(res, 500, "The admin credit request could not be completed.");
 }
 
-function optionalNote(value) {
+export function optionalNote(value) {
   if (value === undefined || value === null) return "";
   if (typeof value !== "string" || value.trim().length > 500) {
     throw new CreditError("note must be a string of at most 500 characters.");
@@ -40,7 +40,7 @@ function optionalNote(value) {
   return value.trim();
 }
 
-function queryLimit(value) {
+export function queryLimit(value) {
   if (value === undefined) return undefined;
   if (typeof value !== "string" || !/^\d+$/.test(value)) {
     throw new CreditError("limit must be an integer from 1 to 200.");
@@ -52,7 +52,7 @@ function queryLimit(value) {
   return limit;
 }
 
-async function resolveTarget(db, value) {
+export async function resolveTarget(db, value) {
   const emailOrUid = typeof value === "string" ? value.trim() : "";
   if (!emailOrUid || emailOrUid.length > 320) {
     throw new CreditError("emailOrUid is required.");
