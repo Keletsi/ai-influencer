@@ -21,6 +21,7 @@ const ROLE_CAPS: Record<string, Partial<Record<MediaRole, number>>> = {
 };
 
 const VIDEO_MODES: readonly Mode[] = ["text-to-video", "image-to-video"];
+const START_MODES: readonly Mode[] = ["image-to-video"];
 const REF_MODES: readonly Mode[] = ["text-to-video", "image-to-video", "video-to-video"];
 const EDIT_MODES: readonly Mode[] = ["video-to-video"];
 const IMAGE_MODES: readonly Mode[] = ["text-to-image"];
@@ -555,7 +556,7 @@ export const orMischief1: ModelEntry = {
   providerModel: "tbc/mischief-1",
   provider: "openrouter",
   surface: "video",
-  modes: VIDEO_MODES,
+  modes: START_MODES,
   label: "Mischief 1",
   blurb: "A tiny, playful model — the least expensive way to see a prompt move.",
   roles: ROLE_CAPS.frames!,
@@ -574,7 +575,7 @@ export const orHeyGenVideo1: ModelEntry = {
   providerModel: "heygen/heygen-video-1",
   provider: "openrouter",
   surface: "video",
-  modes: REF_MODES,
+  modes: START_MODES,
   label: "HeyGen Video 1",
   blurb: "Talking-head video from a portrait and a script.",
   roles: { start: 1, audio: 1 },
@@ -594,7 +595,7 @@ export const orHeyGenAvatar6Turbo: ModelEntry = {
   providerModel: "heygen/heygen-avatar-6-turbo",
   provider: "openrouter",
   surface: "video",
-  modes: REF_MODES,
+  modes: START_MODES,
   label: "HeyGen Avatar 6 Turbo",
   blurb: "Fast avatar performance from one portrait — 1080p or 2K.",
   roles: { start: 1, audio: 1 },
@@ -610,7 +611,7 @@ export const orHeyGenAvatar6: ModelEntry = {
   providerModel: "heygen/heygen-avatar-6",
   provider: "openrouter",
   surface: "video",
-  modes: REF_MODES,
+  modes: START_MODES,
   label: "HeyGen Avatar 6",
   blurb: "HeyGen's full avatar model — more expression than Turbo at 2× the rate.",
   roles: { start: 1, audio: 1 },
@@ -626,7 +627,7 @@ export const orHeyGenAvatarIV: ModelEntry = {
   providerModel: "heygen/avatar-iv",
   provider: "openrouter",
   surface: "video",
-  modes: REF_MODES,
+  modes: START_MODES,
   label: "HeyGen Avatar IV",
   blurb: "The previous avatar generation — dependable lip-sync from a still.",
   roles: { start: 1, audio: 1 },

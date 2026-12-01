@@ -123,4 +123,16 @@ describe("catalog settings", () => {
       expect(settings).toBeTypeOf("object");
     }
   });
+
+  it("only offers generation modes the provider can actually run", () => {
+    expect(getModel("or-mischief-1").modes).toEqual(["image-to-video"]);
+    for (const id of [
+      "or-heygen-video-1",
+      "or-heygen-avatar-6-turbo",
+      "or-heygen-avatar-6",
+      "or-heygen-avatar-iv",
+    ]) {
+      expect(getModel(id).modes).toEqual(["image-to-video"]);
+    }
+  });
 });
