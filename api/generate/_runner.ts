@@ -259,7 +259,11 @@ export async function submitJob(
 async function claimJob(requestId: string): Promise<JobRecord | null> {
   if (!requestId) return null;
   const ref = getFirestore().doc(`generationJobs/${requestId}`);
-  return getFirestore().runTransaction(async (transaction) => {
+  type LeaseTransaction = {
+    get(target: unknown): Promise<{ exists: boolean; data(): unknown }>;
+    set(target: unknown, value: unknown, options?: unknown): void;
+  };
+  return getFirestore().runTransaction(async (transaction: LeaseTransaction) => {
     const snapshot = await transaction.get(ref);
     if (!snapshot.exists) return null;
     const job = snapshot.data() as JobRecord;

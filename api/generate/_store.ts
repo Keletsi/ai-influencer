@@ -85,12 +85,12 @@ export async function listJobs(user: AuthedUser, limit: number): Promise<JobReco
   const collection = getFirestore().collection(COLLECTION);
   if (user.role === "admin") {
     const snapshot = await collection.orderBy("createdAt", "desc").limit(limit).get();
-    return snapshot.docs.map((doc) => doc.data() as JobRecord);
+    return snapshot.docs.map((doc: { data(): unknown }) => doc.data() as JobRecord);
   }
   // No composite index: fetch this owner's recent runs and order in memory.
   const snapshot = await collection.where("ownerId", "==", user.uid).limit(MAX_SCAN).get();
   return snapshot.docs
-    .map((doc) => doc.data() as JobRecord)
-    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+    .map((doc: { data(): unknown }) => doc.data() as JobRecord)
+    .sort((a: JobRecord, b: JobRecord) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
     .slice(0, limit);
 }
