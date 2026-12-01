@@ -1,8 +1,10 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSdkSignOut,
   type Auth,
   type User,
@@ -87,6 +89,10 @@ export function getFirebaseErrorMessage(error: unknown): string {
       return "This website domain is not authorized for Google sign-in. Add it to Firebase Authentication’s authorized domains and try again.";
     case "auth/popup-blocked":
       return "Your browser blocked the Google sign-in popup. Allow popups for this site and try again.";
+    case "auth/operation-not-supported-in-this-environment":
+      return "This browser cannot open the Google sign-in window. Open this site in Chrome or Safari and try again.";
+    case "auth/redirect-cancelled-by-user":
+      return "The Google sign-in was cancelled before it finished. Please try again.";
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return "The Google sign-in window was closed before sign-in finished. Please try again.";
@@ -144,10 +150,91 @@ export function createGoogleAuthProvider(): GoogleAuthProvider {
   return provider;
 }
 
+export interface SignInEnvironment {
+  userAgent: string;
+  platform?: string;
+  maxTouchPoints?: number;
+  standalone?: boolean;
+  displayModeStandalone?: boolean;
+}
+
+function readSignInEnvironment(): SignInEnvironment {
+  if (typeof window === "undefined") return { userAgent: "" };
+  const navigatorRef = window.navigator;
+  return {
+    userAgent: navigatorRef?.userAgent ?? "",
+    platform: navigatorRef?.platform,
+    maxTouchPoints: navigatorRef?.maxTouchPoints,
+    standalone: (navigatorRef as Navigator & { standalone?: boolean })?.standalone === true,
+    displayModeStandalone:
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(display-mode: standalone)").matches
+        : false,
+  };
+}
+
+/**
+ * Popups are unreliable on iOS (and refused outright for home-screen apps),
+ * where Firebase recommends the redirect flow instead. Android Chrome and
+ * desktop browsers keep the popup, which avoids a full page reload.
+ */
+export function prefersRedirectSignIn(environment: SignInEnvironment = readSignInEnvironment()): boolean {
+  const userAgent = environment.userAgent ?? "";
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return true;
+  // iPadOS 13+ reports a desktop Mac user agent, distinguished by touch input.
+  if (environment.platform === "MacIntel" && (environment.maxTouchPoints ?? 0) > 1) return true;
+  return environment.standalone === true || environment.displayModeStandalone === true;
+}
+
+/** Facebook, Instagram, TikTok and similar in-app browsers refuse Google OAuth. */
+export function isEmbeddedBrowser(environment: SignInEnvironment = readSignInEnvironment()): boolean {
+  const userAgent = environment.userAgent ?? "";
+  if (/FBAN|FBAV|Instagram|TikTok|musical_ly|Snapchat|LinkedInApp|Line\//i.test(userAgent)) {
+    return true;
+  }
+  return /; wv\)/i.test(userAgent) && /\bAndroid\b/i.test(userAgent);
+}
+
+export const EMBEDDED_BROWSER_SIGN_IN_MESSAGE =
+  "Google sign-in cannot open inside this app's built-in browser. Open this site in Safari or Chrome (tap the menu, then “Open in browser”) and sign in there.";
+
+/** Popup failures that are worth retrying with the redirect flow. */
+export function shouldFallBackToRedirect(error: unknown): boolean {
+  const code = errorCode(error);
+  return (
+    code === "auth/popup-blocked" ||
+    code === "auth/operation-not-supported-in-this-environment" ||
+    code === "auth/web-storage-unsupported"
+  );
+}
+
 export async function signInWithGooglePopup(): Promise<User> {
   try {
     const credential = await signInWithPopup(getFirebaseAuth(), createGoogleAuthProvider());
     return credential.user;
+  } catch (error) {
+    throw asFirebaseAuthError(error);
+  }
+}
+
+export async function signInWithGoogleRedirect(): Promise<void> {
+  try {
+    await signInWithRedirect(getFirebaseAuth(), createGoogleAuthProvider());
+  } catch (error) {
+    throw asFirebaseAuthError(error);
+  }
+}
+
+/**
+ * Completes a redirect sign-in that returned to this page. Resolves to `null`
+ * for an ordinary page load with no pending redirect.
+ */
+export async function consumeGoogleRedirectResult(): Promise<User | null> {
+  if (getFirebaseConfigurationError()) return null;
+
+  try {
+    const credential = await getRedirectResult(getFirebaseAuth());
+    return credential?.user ?? null;
   } catch (error) {
     throw asFirebaseAuthError(error);
   }

@@ -38,6 +38,26 @@ export class AuthError extends Error {
   }
 }
 
+/**
+ * Firebase Admin errors that mean the cookie or token itself is no longer
+ * valid. Anything else (a Firestore outage, a network blip) must not sign the
+ * visitor out — mobile clients lose their session that way.
+ */
+const INVALID_SESSION_CODES = new Set([
+  "auth/session-cookie-expired",
+  "auth/session-cookie-revoked",
+  "auth/invalid-session-cookie",
+  "auth/invalid-id-token",
+  "auth/id-token-expired",
+  "auth/id-token-revoked",
+  "auth/user-disabled",
+  "auth/argument-error",
+]);
+
+export function isInvalidSessionError(error) {
+  return typeof error?.code === "string" && INVALID_SESSION_CODES.has(error.code);
+}
+
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -384,7 +404,10 @@ export function createRequireAuth(options = {}) {
       const configuration = configurationResponse(res, error);
       if (configuration) return configuration;
       if (error instanceof AuthError) return sendError(res, error.status, error.message);
-      return sendError(res, 401, "Authentication required.");
+      if (isInvalidSessionError(error)) return sendError(res, 401, "Authentication required.");
+      // A profile-store outage is not a sign-out: keep the cookie and let the
+      // client retry instead of silently dropping the session.
+      return sendError(res, 503, "Authentication is temporarily unavailable.");
     }
   };
 }
@@ -494,10 +517,16 @@ export function registerAuthRoutes(app, options = {}) {
       if (!user && getSessionCookie(req)) clearSessionCookie(res, cookieOptions);
       noStore(res);
       return res.json({ user });
-    } catch {
-      if (getSessionCookie(req)) clearSessionCookie(res, cookieOptions);
-      noStore(res);
-      return res.json({ user: null });
+    } catch (error) {
+      if (isInvalidSessionError(error)) {
+        if (getSessionCookie(req)) clearSessionCookie(res, cookieOptions);
+        noStore(res);
+        return res.json({ user: null });
+      }
+      const configuration = configurationResponse(res, error);
+      if (configuration) return configuration;
+      // Keep a valid cookie through a transient outage; the browser polls again.
+      return sendError(res, 503, "Authentication is temporarily unavailable.");
     }
   });
 

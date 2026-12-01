@@ -6,6 +6,7 @@ import {
   getSessionCookie,
   getUserProfile,
   isAdminEmail,
+  isInvalidSessionError,
 } from "../../server/auth-routes.js";
 import {
   FirebaseConfigurationError,
@@ -66,8 +67,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         : null;
     if (!user && getSessionCookie(req)) clearSessionCookie(res);
     res.status(200).json({ user });
-  } catch {
-    if (getSessionCookie(req)) clearSessionCookie(res);
-    res.status(200).json({ user: null });
+  } catch (error) {
+    if (isInvalidSessionError(error)) {
+      if (getSessionCookie(req)) clearSessionCookie(res);
+      res.status(200).json({ user: null });
+      return;
+    }
+    // A Firestore or network outage must not look like a sign-out.
+    sendError(res, 503, "Authentication is temporarily unavailable.");
   }
 }

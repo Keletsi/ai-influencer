@@ -20,9 +20,15 @@ import {
   isCreditEventDetail,
 } from "./credits";
 import {
+  consumeGoogleRedirectResult,
+  EMBEDDED_BROWSER_SIGN_IN_MESSAGE,
   firebaseSignOut,
   getFirebaseIdToken,
+  isEmbeddedBrowser,
+  prefersRedirectSignIn,
+  shouldFallBackToRedirect,
   signInWithGooglePopup,
+  signInWithGoogleRedirect,
 } from "./firebase";
 import type { AuthCreditFields, AuthUser } from "./types";
 
@@ -100,6 +106,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [finishBusy, startBusy]);
 
+  const completeRedirectSignIn = useCallback(async (): Promise<{
+    user: AuthUser | null;
+    error: string | null;
+  }> => {
+    let firebaseUser;
+    try {
+      firebaseUser = await consumeGoogleRedirectResult();
+    } catch (redirectError) {
+      return { user: null, error: errorMessage(redirectError) };
+    }
+    if (!firebaseUser) return { user: null, error: null };
+
+    try {
+      const idToken = await getFirebaseIdToken(firebaseUser);
+      return { user: await loginWithGoogle(idToken), error: null };
+    } catch (redirectError) {
+      return { user: null, error: errorMessage(redirectError) };
+    }
+  }, []);
+
   const signInWithGoogle = useCallback(async () => {
     if (!mountedRef.current) return;
 
@@ -108,7 +134,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null);
 
     try {
-      const firebaseUser = await signInWithGooglePopup();
+      if (isEmbeddedBrowser()) {
+        setError(EMBEDDED_BROWSER_SIGN_IN_MESSAGE);
+        return;
+      }
+
+      // iOS and home-screen apps cannot hold a popup; go straight to redirect.
+      if (prefersRedirectSignIn()) {
+        await signInWithGoogleRedirect();
+        return;
+      }
+
+      let firebaseUser;
+      try {
+        firebaseUser = await signInWithGooglePopup();
+      } catch (popupError) {
+        // A blocked or unsupported popup still has a path: the redirect flow.
+        if (!shouldFallBackToRedirect(popupError)) throw popupError;
+        await signInWithGoogleRedirect();
+        return;
+      }
+
       const idToken = await getFirebaseIdToken(firebaseUser);
       const authenticatedUser = await loginWithGoogle(idToken);
 
@@ -209,16 +255,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     mountedRef.current = true;
     setLoading(true);
-    void refresh().finally(() => {
+
+    void (async () => {
+      // Finish a redirect sign-in before reading the cookie, otherwise a phone
+      // that has just returned from Google would flash the sign-in gate.
+      const redirect = await completeRedirectSignIn();
+      if (!active) return;
+
+      if (redirect.user) {
+        ++requestIdRef.current;
+        setUser(redirect.user);
+        emitCreditsUpdate(redirect.user);
+      } else if (redirect.error) {
+        setError(redirect.error);
+      } else {
+        await refresh();
+      }
+
       if (active) setLoading(false);
-    });
+    })();
 
     return () => {
       active = false;
       mountedRef.current = false;
       requestIdRef.current += 1;
     };
-  }, [refresh]);
+  }, [completeRedirectSignIn, refresh]);
 
   const isAdmin = user?.role.toLowerCase() === "admin";
 

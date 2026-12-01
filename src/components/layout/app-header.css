@@ -227,9 +227,37 @@
 }
 
 @media (max-width: 620px) {
+  /* Two rows: identity and account keep the first line, the services get the
+     second one to themselves. A single row cannot hold four links plus the
+     status, keys and account without pushing the page wider than the phone. */
   .apphdr-inner {
-    gap: 12px;
-    padding: 0 12px;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 8px 12px;
+  }
+  .apphdr-brand {
+    order: 1;
+  }
+  .apphdr-right {
+    order: 2;
+  }
+  .apphdr-nav {
+    order: 3;
+    width: 100%;
+    gap: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .apphdr-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .apphdr-link {
+    flex: none;
+    padding: 6px 8px;
+    font-size: 12.5px;
   }
   .apphdr-word {
     display: none;

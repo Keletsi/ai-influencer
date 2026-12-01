@@ -9,6 +9,11 @@ const mocks = vi.hoisted(() => ({
   loginWithGoogle: vi.fn(),
   logoutSession: vi.fn(),
   signInWithGooglePopup: vi.fn(),
+  signInWithGoogleRedirect: vi.fn(),
+  consumeGoogleRedirectResult: vi.fn(),
+  prefersRedirectSignIn: vi.fn(),
+  isEmbeddedBrowser: vi.fn(),
+  shouldFallBackToRedirect: vi.fn(),
   getFirebaseIdToken: vi.fn(),
   firebaseSignOut: vi.fn(),
 }));
@@ -21,6 +26,12 @@ vi.mock("./api", () => ({
 
 vi.mock("./firebase", () => ({
   signInWithGooglePopup: mocks.signInWithGooglePopup,
+  signInWithGoogleRedirect: mocks.signInWithGoogleRedirect,
+  consumeGoogleRedirectResult: mocks.consumeGoogleRedirectResult,
+  prefersRedirectSignIn: mocks.prefersRedirectSignIn,
+  isEmbeddedBrowser: mocks.isEmbeddedBrowser,
+  shouldFallBackToRedirect: mocks.shouldFallBackToRedirect,
+  EMBEDDED_BROWSER_SIGN_IN_MESSAGE: "Open this site in Safari or Chrome.",
   getFirebaseIdToken: mocks.getFirebaseIdToken,
   firebaseSignOut: mocks.firebaseSignOut,
 }));
@@ -70,6 +81,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.getCurrentUser.mockResolvedValue(null);
   mocks.signInWithGooglePopup.mockResolvedValue({ uid: "firebase-user" });
+  mocks.signInWithGoogleRedirect.mockResolvedValue(undefined);
+  mocks.consumeGoogleRedirectResult.mockResolvedValue(null);
+  mocks.prefersRedirectSignIn.mockReturnValue(false);
+  mocks.isEmbeddedBrowser.mockReturnValue(false);
+  mocks.shouldFallBackToRedirect.mockReturnValue(false);
   mocks.getFirebaseIdToken.mockResolvedValue("short-lived-id-token");
   mocks.loginWithGoogle.mockResolvedValue(user);
   mocks.logoutSession.mockResolvedValue(undefined);
@@ -100,6 +116,59 @@ describe("AuthProvider", () => {
     expect(mocks.loginWithGoogle).toHaveBeenCalledWith("short-lived-id-token");
     expect(storageSpy).not.toHaveBeenCalled();
     storageSpy.mockRestore();
+  });
+
+  it("uses the redirect flow where a popup cannot survive", async () => {
+    mocks.prefersRedirectSignIn.mockReturnValue(true);
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId("loading").textContent).toBe("false"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => expect(mocks.signInWithGoogleRedirect).toHaveBeenCalledTimes(1));
+    expect(mocks.signInWithGooglePopup).not.toHaveBeenCalled();
+    expect(mocks.loginWithGoogle).not.toHaveBeenCalled();
+  });
+
+  it("retries a blocked popup with the redirect flow", async () => {
+    mocks.signInWithGooglePopup.mockRejectedValue({ code: "auth/popup-blocked" });
+    mocks.shouldFallBackToRedirect.mockReturnValue(true);
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId("loading").textContent).toBe("false"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => expect(mocks.signInWithGoogleRedirect).toHaveBeenCalledTimes(1));
+    expect(mocks.loginWithGoogle).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("asks people to leave an app's built-in browser", async () => {
+    mocks.isEmbeddedBrowser.mockReturnValue(true);
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId("loading").textContent).toBe("false"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Open this site in Safari or Chrome.");
+    expect(mocks.signInWithGooglePopup).not.toHaveBeenCalled();
+    expect(mocks.signInWithGoogleRedirect).not.toHaveBeenCalled();
+  });
+
+  it("finishes a redirect sign-in before reading the cookie session", async () => {
+    mocks.consumeGoogleRedirectResult.mockResolvedValue({ uid: "firebase-user" });
+    renderProvider();
+
+    await waitFor(() => expect(screen.getByTestId("user").textContent).toBe(user.email));
+    expect(mocks.loginWithGoogle).toHaveBeenCalledWith("short-lived-id-token");
+    expect(mocks.getCurrentUser).not.toHaveBeenCalled();
+  });
+
+  it("shows a redirect failure instead of silently falling back", async () => {
+    mocks.consumeGoogleRedirectResult.mockRejectedValue(new Error("Domain not authorized."));
+    renderProvider();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Domain not authorized.");
   });
 
   it("clears the backend and Firebase sessions on sign out", async () => {

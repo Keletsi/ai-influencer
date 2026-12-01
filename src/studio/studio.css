@@ -3671,6 +3671,11 @@ a.ohf-btn-solid {
   .ohf-viewer-stage {
     padding: 16px 16px 0;
   }
+  /* Four columns leave ~80px tiles on a phone; three keeps the previews
+     readable without losing the density on tablets. */
+  .ohf-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   /* The panel asks for the height its own content needs and no more, up to
      three fifths of the screen; the picture takes everything left over. */
   .ohf-viewer-side {
@@ -3702,6 +3707,18 @@ a.ohf-btn-solid {
   .ohf-popover {
     left: 0;
     right: 0;
+  }
+  /* Two thumb-sized columns read better than three slivers. */
+  .ohf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+  }
+  /* The failed-run card keeps its words instead of clipping them to an 80px
+     cell, so it takes the whole row rather than one preview slot. */
+  .ohf-tile--failed {
+    grid-column: 1 / -1;
+    aspect-ratio: auto;
+    min-height: 132px;
   }
   /* Picked by thumb rather than pointer: the lines take the height back. */
   .ohf-opt {

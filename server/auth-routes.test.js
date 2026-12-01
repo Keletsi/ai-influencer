@@ -78,22 +78,35 @@ function fakeAuth(tokens) {
   return {
     verifyIdToken: vi.fn(async (token, checkRevoked) => {
       expect(checkRevoked).toBe(true);
-      if (!tokens[token]) throw new Error("invalid token");
+      if (!tokens[token]) {
+        const error = new Error("invalid token");
+        error.code = "auth/invalid-id-token";
+        throw error;
+      }
       return tokens[token];
     }),
     createSessionCookie: vi.fn(async (token) => `session-for-${token}`),
     verifySessionCookie: vi.fn(async (cookie, checkRevoked) => {
       expect(checkRevoked).toBe(true);
       const token = cookie.replace(/^session-for-/, "");
-      if (!tokens[token]) throw new Error("invalid session");
+      if (!tokens[token]) {
+        const error = new Error("invalid session");
+        error.code = "auth/session-cookie-expired";
+        throw error;
+      }
       return tokens[token];
     }),
   };
 }
 
-async function startHarness({ tokens = {}, seed = {}, adminEmail = "admin@example.test" } = {}) {
+async function startHarness({
+  tokens = {},
+  seed = {},
+  adminEmail = "admin@example.test",
+  db: dbOverride,
+} = {}) {
   const auth = fakeAuth(tokens);
-  const db = fakeDb(seed);
+  const db = dbOverride ?? fakeDb(seed);
   const app = express();
   app.use(express.json());
   registerAuthRoutes(app, { auth, db, adminEmail, isProduction: false });
@@ -338,6 +351,49 @@ describe("authentication routes and middleware", () => {
     const response = await request(server, { path: "/api/auth/me" });
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ user: null });
+  });
+
+  it("treats an expired session cookie as signed out and clears it", async () => {
+    const { server } = await startHarness();
+    const response = await request(server, {
+      path: "/api/auth/me",
+      headers: { Cookie: "firebase_session=session-for-missing" },
+    });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ user: null });
+    expect(response.headers["set-cookie"][0]).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+
+  it("keeps a valid session through a temporary profile-store outage", async () => {
+    const failingDb = {
+      doc() {
+        return {
+          get: async () => {
+            const error = new Error("database unavailable");
+            error.code = "unavailable";
+            throw error;
+          },
+        };
+      },
+    };
+    const { server } = await startHarness({
+      tokens: { "id-user": claims("uid-user", "user@example.test") },
+      db: failingDb,
+    });
+
+    const me = await request(server, {
+      path: "/api/auth/me",
+      headers: { Cookie: "firebase_session=session-for-id-user" },
+    });
+    expect(me.status).toBe(503);
+    expect(me.headers["set-cookie"]).toBeUndefined();
+
+    const privateCall = await request(server, {
+      path: "/private",
+      headers: { Cookie: "firebase_session=session-for-id-user" },
+    });
+    expect(privateCall.status).toBe(503);
+    expect(privateCall.body.error).toBe("Authentication is temporarily unavailable.");
   });
 
   it("enforces Origin only for cookie mutations and supports Bearer API clients", async () => {
