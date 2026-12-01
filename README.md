@@ -1,6 +1,16 @@
 ﻿# AI-influencer ðŸŽ¬
 
-> An AI-powered virtual influencer studio - turn a still portrait into an on-camera performance by transferring motion from a driver clip.
+> An AI-powered portable studio - generate motion, character and video-edit content from a prompt, using OpenRouter.
+
+> Ported `openhiggsfield` studio is the main app at `/`; the legacy motion-transfer app stays at `/motion`.
+
+## Google sign-in
+
+OpenHiggsfield requires **Sign in with Google**. Firebase creates the account on
+first login, and the server stores only the verified profile in Firestore. See
+[AUTHENTICATION.md](./AUTHENTICATION.md) for configuration, admin access, and
+security rules. Rand-denominated tester credits are available to admins at
+[`/credits`](./CREDITS.md).
 
 **Open Source Template** â€¢ **Production Ready** â€¢ **Self-Hostable** â€¢ **100% Free to Commercialize**
 
@@ -15,8 +25,28 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Status-Production%20Ready-brightgreen" alt="Status">
   <img src="https://img.shields.io/badge/Deploy-Vercel-black" alt="Deploy">
-  <img src="https://img.shields.io/badge/Auth-Supabase-green" alt="Auth">
+  <img src="https://img.shields.io/badge/Auth-Firebase%20Google-blue" alt="Auth">
 </p>
+
+---
+
+## ðŸ¨ The studio (`/`)
+
+The main app is the ported `openhiggsfield` studio: type a prompt, pick a
+model (filter by provider and job — text to image, text to video, image to
+video, or video edit/upscale), attach files or generated results, press
+Generate.
+
+- **Provider:** OpenRouter only. Paste an admin key in the Providers card at the
+  top of the studio, or set `OPENROUTER_API_KEY` in the server `.env` as a
+  fallback.
+- **Cheap testing:** default is **Seedance 2.0 Mini** on OpenRouter, 480p,
+  4s, audio off — about R3,11 per run at an estimated R18,50 to the dollar.
+- **Higher tiers:** Seedance 2.5, Veo 3.1, Gemini Omni, Hailuo, Runway,
+  Nano Banana (characters) and FLUX video edit/upscale.
+- **Prices:** every model shows a ZAR estimate; OpenRouter bills in USD.
+- **Public host:** set `PUBLIC_URL` if your provider needs public HTTPS URLs
+  for drive clips or video references.
 
 ---
 
@@ -24,7 +54,7 @@
 
 ### Core Features
 - ðŸŽ¬ **AI Motion Transfer** - Apply motion from any video to your images
-- ðŸ” **Complete Authentication** - Email/password + OAuth (Google, GitHub)
+- ðŸ” **Google Authentication** - Firebase Google sign-in with verified server sessions
 - ðŸ’¾ **Database Integration** - Save and manage your generation history
 - ðŸ“¦ **Cloud Storage** - Automatic file upload to Supabase Storage
 - ðŸŽ¨ **Beautiful UI** - Modern, responsive design with dark/light themes
@@ -34,7 +64,7 @@
 
 ### Technical Features
 - âœ… Full TypeScript support
-- âœ… Row Level Security (RLS) for data isolation
+- âœ… Firestore Security Rules for profile access
 - âœ… Serverless-ready (Vercel/Netlify)
 - âœ… Self-hostable with Docker
 - âœ… API proxy for secure credential handling
@@ -68,10 +98,10 @@ npm install
 
 # 2. Setup environment
 cp .env.example .env
-# Fill in your Kling AI + Supabase credentials
+# Fill in Firebase web config, service-account path, and provider keys
 
-# 3. Run database migrations
-# (Copy SQL from supabase/migrations/ to your Supabase SQL Editor)
+# 3. Enable Google sign-in and deploy Firestore rules
+npm run firebase:rules -- --project <project-id> --confirm
 
 # 4. Start the app
 npm run dev

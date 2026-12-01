@@ -422,7 +422,7 @@ async function checkHealth(): Promise<OpenRouterHealth> {
     keySource: health?.keySource === 'byok' ? 'byok' : health?.keySource === 'server' ? 'server' : 'none',
     message: configured
       ? undefined
-      : 'No OpenRouter API key found. Add your own key in Settings, or set OPENROUTER_API_KEY in .env and restart.',
+      : 'The admin backend OpenRouter key is missing. Ask the administrator to update OPENROUTER_API_KEY in .env and restart.',
   };
 }
 

@@ -4,8 +4,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
-import Index from "./pages/Index";
+import Studio from "./pages/Studio";
+import MotionTransfer from "./pages/Index";
+import SoundStudio from "./pages/SoundStudio";
+import Credits from "./pages/Credits";
 import NotFound from "./pages/NotFound";
+import { AuthProvider } from "./auth/AuthProvider";
+import { RequireAuth } from "./auth/RequireAuth";
 
 const queryClient = new QueryClient();
 
@@ -24,13 +29,49 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <RequireAuth>
+                    <Studio />
+                  </RequireAuth>
+                }
+              />
+              {/* Legacy motion-transfer page, kept working as /motion. */}
+              <Route
+                path="/motion"
+                element={
+                  <RequireAuth>
+                    <MotionTransfer />
+                  </RequireAuth>
+                }
+              />
+              {/* Sound Studio — silent-video narration, captions and timeline. */}
+              <Route
+                path="/sound"
+                element={
+                  <RequireAuth>
+                    <SoundStudio />
+                  </RequireAuth>
+                }
+              />
+              {/* Admin-only rand credit allocation and account access. */}
+              <Route
+                path="/credits"
+                element={
+                  <RequireAuth>
+                    <Credits />
+                  </RequireAuth>
+                }
+              />
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
       </TooltipProvider>
     </ThemeProvider>
   </QueryClientProvider>

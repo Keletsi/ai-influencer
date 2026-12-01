@@ -17,8 +17,17 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import { keyFingerprint, refreshEnvFile } from './server/provider-key.js';
 
 dotenv.config();
+
+const { registerGenerationRoutes } = await import('./server/generation.js');
+const { registerSoundRoutes } = await import('./server/sound.js');
+const { registerAuthRoutes, requireAuth } = await import('./server/auth-routes.js');
+const { registerAdminRoutes } = await import('./server/admin-routes.js');
+const { getFirebaseStatus, getFirestore, FirebaseConfigurationError } = await import('./server/firebase.js');
+const { reserveCredits, settleCredits, refundCredits } = await import('./server/credits.js');
+const { PricingError, estimateModelCostCents, usdToZarCents } = await import('./server/model-prices.js');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProduction =
@@ -54,8 +63,8 @@ process.on('uncaughtException', (error) => {
  * does not), and the Files API does not accept MP4 either. So true motion
  * transfer needs the clip to be fetchable from the public internet.
  *
- * Set this to a tunnel/deployed origin, e.g. the output of:
- *   cloudflared tunnel --url http://localhost:8080
+ * Set this to your deployed origin, or any public HTTPS tunnel that forwards
+ * to this server.
  */
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 
@@ -73,9 +82,9 @@ const PLACEHOLDER_KEYS = [
 ];
 
 const MISSING_KEY_MESSAGE =
-  'OPENROUTER_API_KEY is missing or invalid. Set it in your .env file as a ' +
-  'bare value (no quotes, no spaces) and restart. Get a key from ' +
-  'https://openrouter.ai/keys';
+  'OPENROUTER_API_KEY is missing or invalid. The administrator must set a fresh ' +
+  'bare value (no quotes or spaces) in the server .env file and restart. ' +
+  'Get a key from https://openrouter.ai/keys';
 
 /**
  * Read and validate the API key.
@@ -84,9 +93,9 @@ const MISSING_KEY_MESSAGE =
  * placeholder is treated as missing. Forwarding `Bearer ` yields OpenRouter's
  * opaque "Missing Authentication header", which is very hard to debug.
  *
- * BYOK: a key supplied by the browser (`x-openrouter-key`) wins over the
- * server's .env value, so a visitor can use their own credits without the
- * operator exposing theirs. Both are sanitised the same way.
+ * Admin BYOK: a key supplied by the administrator's browser (`x-openrouter-key`)
+ * wins over the server's .env value. Tester requests always use the server key.
+ * Both are sanitised the same way.
  */
 function sanitizeKey(raw) {
   if (typeof raw !== 'string') return null;
@@ -98,8 +107,10 @@ function sanitizeKey(raw) {
   return key;
 }
 
-function readApiKey(req) {
-  const fromHeader = sanitizeKey(req?.headers?.['x-openrouter-key']);
+function readApiKey(req, user = req?.user) {
+  refreshEnvFile();
+  const allowByok = !user || user.role === 'admin';
+  const fromHeader = allowByok ? sanitizeKey(req?.headers?.['x-openrouter-key']) : null;
   if (fromHeader) {
     return { key: fromHeader, source: 'byok' };
   }
@@ -116,6 +127,33 @@ const app = express();
 
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '80mb' }));
+
+/* Firebase Google auth registers before the protected API middleware. */
+registerAuthRoutes(app, { isProduction });
+registerAdminRoutes(app, { isProduction });
+
+/* Every API except existing public media delivery requires a verified session.
+   Upload file URLs must remain fetchable by OpenRouter, which does not
+   have the browser's session cookie. Generation and provider routes are locked. */
+app.use('/api', (req, res, next) => {
+  const publicMediaRead =
+    (req.method === 'GET' || req.method === 'HEAD') &&
+    /^\/uploads\/(?:file|video)\/[^/]+\/?$/.test(req.path);
+  if (publicMediaRead) return next();
+  return requireAuth(req, res, next);
+});
+
+/* The studio: providers, async generation, uploads, content serving.
+   REGISTER before any catch-all (added below for both modes). */
+registerGenerationRoutes(app, {
+  UPLOAD_DIR,
+  GENERATED_DIR: path.join(UPLOAD_DIR, 'generated'),
+  PUBLIC_URL,
+  JOB_STORE: path.join(UPLOAD_DIR, 'jobs.json'),
+});
+
+/* Sound Studio — additive vision/script/audio endpoints for silent video uploads. */
+registerSoundRoutes(app, { UPLOAD_DIR });
 
 /** Liveness + config state, so the UI can explain itself before generating. */
 app.get('/api/health', (req, res) => {
@@ -221,70 +259,119 @@ app.get('/api/uploads/video/:id', (req, res) => {
  * The client passes the upstream path as ?path=<path>.
  */
 app.use('/api/openrouter', async (req, res) => {
-  const { key: apiKey } = readApiKey(req);
-  if (!apiKey) {
-    return res.status(500).json({
-      error: 'API credentials not configured',
-      message: MISSING_KEY_MESSAGE,
-    });
-  }
-
-  const relativePath =
-    String(req.query.path ?? '')
-      .split('?')[0]
-      .replace(/^\/+|\/+$/g, '') ||
-    req.originalUrl
-      .replace(/^\/api\/openrouter/, '')
-      .split('?')[0]
-      .replace(/^\/+|\/+$/g, '');
-
-  if (!relativePath) {
-    return res.status(400).json({
-      error: 'Missing path',
-      message:
-        'Call this proxy with ?path=<upstream path>, e.g. ?path=videos/models',
-    });
-  }
-
-  const upstreamPath = `${OPENROUTER_API_PREFIX}/${relativePath}`;
-
-  // Forward the remaining query params (e.g. index=0 on content downloads)
-  // untouched. `path` itself is routing, not an upstream parameter.
-  const forward = new URLSearchParams(req.query);
-  forward.delete('path');
-  const queryString = forward.toString();
-  const upstreamUrl = `${OPENROUTER_ORIGIN}${upstreamPath}${
-    queryString ? `?${queryString}` : ''
-  }`;
-  const headers = {
-    Authorization: `Bearer ${apiKey}`,
-    'Content-Type': 'application/json',
-  };
-
-  if (process.env.OPENROUTER_SITE_URL) {
-    headers['HTTP-Referer'] = process.env.OPENROUTER_SITE_URL;
-  }
-  if (process.env.OPENROUTER_APP_NAME) {
-    headers['X-Title'] = process.env.OPENROUTER_APP_NAME;
-  }
-
+  let accounting = null;
   try {
+    const requestedKey = readApiKey(req);
+    const adminCanUseByok = req.user.role === 'admin';
+    const apiKey = adminCanUseByok
+      ? requestedKey.key
+      : sanitizeKey(process.env.OPENROUTER_API_KEY);
+    const keySource = adminCanUseByok ? requestedKey.source : apiKey ? 'server' : 'none';
+    if (!apiKey) {
+      return res.status(500).json({
+        error: 'API credentials not configured',
+        message: MISSING_KEY_MESSAGE,
+      });
+    }
+
+    const relativePath =
+      String(req.query.path ?? '')
+        .split('?')[0]
+        .replace(/^\/+|\/+$/g, '') ||
+      req.originalUrl
+        .replace(/^\/api\/openrouter/, '')
+        .split('?')[0]
+        .replace(/^\/+|\/+$/g, '');
+
+    if (!relativePath) {
+      return res.status(400).json({
+        error: 'Missing path',
+        message:
+          'Call this proxy with ?path=<upstream path>, e.g. ?path=videos/models',
+      });
+    }
+
+    const method = String(req.method || 'GET').toUpperCase();
+    const generationRequest =
+      method === 'POST' && (relativePath === 'videos' || relativePath === 'images');
+    const allowed =
+      generationRequest ||
+      (method === 'GET' &&
+        (relativePath === 'models' ||
+          relativePath === 'videos/models' ||
+          /^videos\/[^/]+$/.test(relativePath) ||
+          /^videos\/[^/]+\/content$/.test(relativePath)));
+    if (!allowed) {
+      return res.status(403).json({
+        error: 'This OpenRouter proxy path is not available.',
+      });
+    }
+
+    if (generationRequest) {
+      const requestId = crypto.randomUUID();
+      const surface = relativePath === 'images' ? 'image' : 'video';
+      const costCents =
+        req.user.role !== 'admin'
+          ? estimateModelCostCents(req.body?.model, {
+              duration: req.body?.duration,
+              outputCount: req.body?.n ?? req.body?.num_outputs ?? 1,
+              megapixelSeconds: req.body?.megapixel_seconds,
+            }, { surface })
+          : 0;
+      const reservation = await reserveCredits(getFirestore(), {
+        userId: req.user.uid,
+        requestId,
+        amountCents: costCents,
+        provider: 'openrouter',
+        providerModel: String(req.body?.model || ''),
+        kind: surface,
+        credentialSource: keySource,
+        reason: 'Legacy motion generation reservation',
+        metadata: { path: relativePath, estimatedCostCents: costCents },
+      });
+      accounting = { userId: req.user.uid, requestId };
+      res.setHeader('X-Credits-Balance-Cents', String(reservation.user.balanceCents));
+    }
+
+    const upstreamPath = `${OPENROUTER_API_PREFIX}/${relativePath}`;
+    const forward = new URLSearchParams(req.query);
+    forward.delete('path');
+    const queryString = forward.toString();
+    const upstreamUrl = `${OPENROUTER_ORIGIN}${upstreamPath}${
+      queryString ? `?${queryString}` : ''
+    }`;
+    const headers = {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    };
+
+    if (process.env.OPENROUTER_SITE_URL) {
+      headers['HTTP-Referer'] = process.env.OPENROUTER_SITE_URL;
+    }
+    if (process.env.OPENROUTER_APP_NAME) {
+      headers['X-Title'] = process.env.OPENROUTER_APP_NAME;
+    }
+
     const body =
-      req.method !== 'GET' && req.method !== 'HEAD'
+      method !== 'GET' && method !== 'HEAD'
         ? JSON.stringify(req.body || {})
         : undefined;
-
     const response = await fetch(upstreamUrl, {
-      method: req.method,
+      method,
       headers,
       body,
     });
-
     const contentType = response.headers.get('content-type') || '';
 
-    // Stream generated video bytes straight through instead of JSON-encoding
     if (contentType.startsWith('video/') || contentType.startsWith('audio/')) {
       if (!response.ok) {
+        if (accounting) {
+          await refundCredits(getFirestore(), {
+            ...accounting,
+            reason: `Upstream returned ${response.status}`,
+          });
+          accounting = null;
+        }
         return res.status(response.status).json({
           error: 'Upstream error',
           message: (await response.text()).substring(0, 500),
@@ -302,14 +389,66 @@ app.use('/api/openrouter', async (req, res) => {
     try {
       data = JSON.parse(responseText);
     } catch {
+      if (accounting) {
+        await refundCredits(getFirestore(), {
+          ...accounting,
+          reason: 'OpenRouter returned an invalid JSON response',
+        });
+        accounting = null;
+      }
       return res.status(response.status).json({
         error: 'Invalid JSON response from OpenRouter',
         raw: responseText.substring(0, 200),
       });
     }
 
+    if (!response.ok) {
+      if (accounting) {
+        await refundCredits(getFirestore(), {
+          ...accounting,
+          reason: `Upstream returned ${response.status}`,
+        });
+        accounting = null;
+      }
+      return res.status(response.status).json(data);
+    }
+
+    if (accounting) {
+      const reportedCost = Number(data?.usage?.cost);
+      const actualCostCents =
+        req.user.role !== 'admin' &&
+        Number.isFinite(reportedCost) &&
+        reportedCost >= 0
+          ? usdToZarCents(reportedCost)
+          : undefined;
+      await settleCredits(getFirestore(), {
+        ...accounting,
+        costCents: actualCostCents,
+        reason: 'Legacy motion generation accepted',
+      });
+      accounting = null;
+    }
+
     return res.status(response.status).json(data);
   } catch (error) {
+    if (accounting) {
+      try {
+        await refundCredits(getFirestore(), {
+          ...accounting,
+          reason: error instanceof Error ? error.message.slice(0, 1000) : 'Proxy request failed',
+        });
+      } catch (refundError) {
+        console.error('[Credits] Could not refund legacy proxy request:', refundError.message);
+      }
+    }
+    if (error instanceof FirebaseConfigurationError) {
+      return res.status(503).json({ error: error.message });
+    }
+    if (error instanceof PricingError || error?.code) {
+      return res.status(Number.isInteger(error.status) ? error.status : 400).json({
+        error: error.message,
+      });
+    }
     console.error('[OpenRouter] Proxy error:', error);
     return res.status(502).json({
       error: 'Could not reach OpenRouter',
@@ -408,16 +547,31 @@ function printBanner() {
   console.log(`  ------------------------------------------`);
   console.log(`  URL        http://localhost:${PORT}`);
   console.log(`  Mode       ${isProduction ? 'production' : 'development'}`);
+  const firebase = getFirebaseStatus();
+  console.log(
+    `  Auth       ${
+      firebase.configured
+        ? `Firebase Google — ${firebase.projectId}`
+        : 'NOT CONFIGURED — check secrets/serviceAccount.json'
+    }`,
+  );
   console.log(
     `  API key    ${
       key
         ? source === 'byok'
           ? 'supplied by the browser (BYOK)'
-          : 'configured in .env'
-        : 'MISSING - visitors can add their own key in Settings'
+          : `configured in .env (${keyFingerprint(key) ?? 'no fingerprint'})`
+        : 'MISSING - administrator must update .env'
     }`
   );
-  console.log(`  Model      bytedance/seedance-2.0 (10s default)`);
+  console.log(`  Model      or-seedance-2-mini (480p, 4s, audio off)`);
+  console.log(
+    `  Providers  ${
+      process.env.OPENROUTER_API_KEY
+        ? 'OpenRouter — server key in .env'
+        : 'none in .env; ask the administrator to configure one'
+    }`,
+  );
   console.log(
     `  Public URL ${PUBLIC_URL || 'not set - using frame-reference fallback'}`
   );
@@ -431,8 +585,8 @@ function printBanner() {
     console.log('  URL. Without PUBLIC_URL the app samples frames from your video,');
     console.log('  which approximates motion instead of transferring it exactly.');
     console.log('');
-    console.log('  For exact transfer, expose this server and set PUBLIC_URL:');
-    console.log('    cloudflared tunnel --url http://localhost:8080');
+    console.log('  For exact transfer, expose this server at a public HTTPS origin');
+    console.log('  and set PUBLIC_URL to that origin.');
   }
   console.log('');
 }

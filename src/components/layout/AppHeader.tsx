@@ -1,100 +1,98 @@
-import { Clapperboard, KeyRound, Settings2, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Clapperboard, KeyRound } from "lucide-react";
+import { Link } from "react-router-dom";
 
-interface AppHeaderProps {
-  keyConfigured: boolean;
-  keySource?: "byok" | "server" | "none";
-  onOpenSettings: () => void;
+import { AccountMenu } from "@/auth/AccountMenu";
+import "./app-header.css";
+
+export type AppService = "studio" | "motion" | "sound";
+
+export interface AppHeaderProps {
+  /** Which service the visitor is in; drives the active nav item. */
+  active: AppService;
+  /** Human label for the provider the app is running on, e.g. "OpenRouter". */
+  provider: string;
+  /** A usable provider is configured. */
+  providerReady?: boolean;
+  /** Configured, but something is missing (e.g. PUBLIC_URL for drive clips). */
+  providerWarn?: boolean;
+  /** A generation is in flight; the lamp pulses. */
+  busy?: boolean;
+  /** Opens the current page's provider dialog. */
+  onOpenProviders: () => void;
 }
 
 /**
- * Site header: brand, section links, BYOK status and the settings entry point.
- * Flat white surface, blue accents only - no blur, glow or gradient.
+ * The one application header, shared by the studio and the motion-transfer
+ * page. Styles live in `app-header.css` with explicit blue/white values so the
+ * bar looks identical above the studio's canvas and the motion page's layout.
  */
-export const AppHeader = ({
-  keyConfigured,
-  keySource = "none",
-  onOpenSettings,
-}: AppHeaderProps) => {
-  const statusLabel = keyConfigured
-    ? keySource === "byok"
-      ? "Your key"
-      : "Server key"
-    : "No API key";
+export function AppHeader({
+  active,
+  provider,
+  providerReady = false,
+  providerWarn = false,
+  busy = false,
+  onOpenProviders,
+}: AppHeaderProps) {
+  const link = (id: AppService) => (
+    <Link
+      to={id === "studio" ? "/" : id === "sound" ? "/sound" : "/motion"}
+      className="apphdr-link"
+      aria-current={active === id ? "page" : undefined}
+    >
+      {id === "studio" ? "Studio" : id === "sound" ? "Sound Studio" : "Motion transfer"}
+    </Link>
+  );
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
-        {/* Brand */}
-        <a href="/" className="flex items-center gap-2.5 shrink-0">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-            <Clapperboard className="h-5 w-5 text-primary-foreground" />
+    <header className="apphdr">
+      <div className="apphdr-inner">
+        <Link to="/" className="apphdr-brand" aria-label="OpenHiggsfield — Studio">
+          <span className="apphdr-mark" aria-hidden>
+            <Clapperboard size={17} strokeWidth={2.2} />
           </span>
-          <span className="text-[15px] font-semibold tracking-tight text-foreground">
-            AI-influencer
-          </span>
-        </a>
+          <span className="apphdr-word">OpenHiggsfield</span>
+        </Link>
 
-        {/* Section links */}
-        <nav className="hidden items-center gap-1 md:flex">
-          <a
-            href="/"
-            className="rounded-md px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary"
-          >
-            Studio
-          </a>
-          <a
-            href="#recent-renders"
-            className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
-          >
-            Recent renders
-          </a>
-          <a
-            href="#how-it-works"
-            className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
-          >
+        <nav className="apphdr-nav" aria-label="Services">
+          {link("studio")}
+          {link("motion")}
+          {link("sound")}
+          <Link to="/motion#how-it-works" className="apphdr-link">
             How it works
-          </a>
+          </Link>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          {/* BYOK status */}
+        <div className="apphdr-right">
           <span
-            className={cn(
-              "hidden items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium sm:inline-flex",
-              keyConfigured
-                ? "border-primary/20 bg-secondary text-secondary-foreground"
-                : "border-amber-300 bg-amber-50 text-amber-800"
-            )}
+            className="apphdr-status"
+            data-ready={providerReady}
+            data-warn={providerWarn}
+            data-busy={busy}
             title={
-              keyConfigured
-                ? keySource === "byok"
-                  ? "Using the OpenRouter key stored in this browser"
-                  : "Using the OpenRouter key configured on the server"
-                : "Add your OpenRouter key to start generating"
+              providerReady
+                ? `${provider} is ready to generate`
+                : "No provider key yet — open Providers to add one"
             }
           >
-            {keyConfigured ? (
-              <ShieldCheck className="h-3.5 w-3.5" />
-            ) : (
-              <KeyRound className="h-3.5 w-3.5" />
-            )}
-            {statusLabel}
+            <span className="apphdr-lamp" aria-hidden />
+            <span className="apphdr-status-text">{provider}</span>
           </span>
 
-          <Button
-            variant={keyConfigured ? "outline" : "default"}
-            size="sm"
-            onClick={onOpenSettings}
-            className="gap-2"
+          <button
+            type="button"
+            className="apphdr-keys"
+            onClick={onOpenProviders}
+            aria-label="Providers"
+            title="Providers — keys and connection"
           >
-            <Settings2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Settings</span>
-            <span className="sr-only sm:hidden">Settings</span>
-          </Button>
+            <KeyRound size={14} strokeWidth={2.1} />
+            <span className="apphdr-keys-text">Providers</span>
+          </button>
+
+          <AccountMenu className="apphdr-account" />
         </div>
       </div>
     </header>
   );
-};
+}

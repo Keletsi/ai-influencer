@@ -1,0 +1,285 @@
+/* Sound Studio — scoped to .ss so it cannot leak into Studio or Motion.
+   Colours come from the app's light-only Tailwind tokens. */
+
+.ss {
+  color: hsl(var(--foreground));
+  --ss-line: hsl(var(--border));
+  --ss-muted: hsl(var(--muted-foreground));
+  --ss-blue: hsl(var(--primary));
+  --ss-blue-soft: hsl(var(--secondary));
+  --ss-orange: #f08720;
+}
+
+.ss-panel {
+  border: 1px solid var(--ss-line);
+  border-radius: 1rem;
+  background: hsl(var(--card));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -24px rgba(15, 23, 42, 0.25);
+}
+
+.ss-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ss-blue);
+}
+
+.ss-drop {
+  position: relative;
+  display: flex;
+  min-height: 320px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  border: 1.5px dashed hsl(var(--border));
+  border-radius: 1rem;
+  background: hsl(var(--muted) / 0.4);
+  padding: 2.5rem;
+  text-align: center;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.ss-drop[data-dragging="true"] {
+  border-color: var(--ss-blue);
+  background: hsl(var(--secondary));
+  transform: translateY(-2px);
+}
+
+.ss-rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.ss-rail::before,
+.ss-rail-fill {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: var(--ss-line);
+  border-radius: 999px;
+}
+.ss-rail-fill {
+  right: auto;
+  background: var(--ss-blue);
+  width: 0;
+  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ss-rail-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: center;
+}
+.ss-rail-dot {
+  display: flex;
+  height: 36px;
+  width: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--ss-line);
+  background: hsl(var(--card));
+  color: var(--ss-muted);
+  transition: all 200ms ease;
+}
+.ss-rail-step[data-state="active"] .ss-rail-dot {
+  border-color: var(--ss-blue);
+  background: var(--ss-blue);
+  color: #fff;
+  box-shadow: 0 0 0 5px hsl(var(--primary) / 0.12);
+}
+.ss-rail-step[data-state="done"] .ss-rail-dot {
+  border-color: var(--ss-blue);
+  background: hsl(var(--secondary));
+  color: var(--ss-blue);
+}
+.ss-rail-step[data-state="active"] .ss-rail-label {
+  color: hsl(var(--foreground));
+  font-weight: 650;
+}
+.ss-rail-label {
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  color: var(--ss-muted);
+}
+
+.ss-timeline {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid var(--ss-line);
+  background: hsl(var(--muted) / 0.35);
+  padding: 0.5rem;
+}
+.ss-timeline-track {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 68px;
+}
+.ss-seg {
+  position: relative;
+  overflow: hidden;
+  min-width: 2px;
+  border-radius: 0.4rem;
+  background: hsl(var(--secondary));
+  border: 1px solid hsl(var(--primary) / 0.14);
+  cursor: pointer;
+  transition: filter 160ms ease, transform 160ms ease;
+}
+.ss-seg:hover {
+  filter: brightness(0.97);
+  transform: translateY(-1px);
+}
+.ss-seg[data-active="true"] {
+  border-color: var(--ss-blue);
+  box-shadow: inset 0 0 0 1px var(--ss-blue);
+}
+.ss-seg-caption {
+  position: absolute;
+  inset: auto 4px 5px 4px;
+  overflow: hidden;
+  font-size: 0.6rem;
+  line-height: 1.2;
+  color: hsl(var(--primary) / 0.9);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ss-seg-vo {
+  position: absolute;
+  left: 4px;
+  top: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: var(--ss-blue);
+}
+.ss-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ss-orange);
+  border-radius: 999px;
+  pointer-events: none;
+  transition: left 120ms linear;
+}
+.ss-playhead::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  height: 8px;
+  width: 8px;
+  border-radius: 999px;
+  background: var(--ss-orange);
+}
+.ss-timeline-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.09), transparent);
+  transform: translateX(-100%);
+  animation: ss-sheen 1.8s ease-in-out infinite;
+}
+@keyframes ss-sheen {
+  to { transform: translateX(100%); }
+}
+
+.ss-preview {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.85rem;
+  background: #0b0d12;
+}
+.ss-preview video {
+  display: block;
+  width: 100%;
+  max-height: 560px;
+  object-fit: contain;
+}
+.ss-cap {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: max-content;
+  max-width: 88%;
+  transform: translateX(-50%);
+  border-radius: 0.55rem;
+  background: rgba(15, 15, 18, 0.9);
+  padding: 0.55rem 0.9rem 0.75rem;
+  color: #fff;
+  font-size: clamp(0.75rem, 1.6vw, 1rem);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.ss-cap::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 5px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--ss-orange);
+}
+.ss-hotspot {
+  position: absolute;
+  height: 14px;
+  width: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: var(--ss-orange);
+  box-shadow: 0 0 0 4px rgba(240, 135, 32, 0.28);
+  pointer-events: none;
+}
+
+.ss-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid var(--ss-line);
+  background: hsl(var(--card));
+  padding: 0.25rem 0.6rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ss-muted);
+}
+
+.ss-input {
+  width: 100%;
+  border-radius: 0.6rem;
+  border: 1px solid var(--ss-line);
+  background: hsl(var(--card));
+  padding: 0.55rem 0.7rem;
+  font-size: 0.8125rem;
+  color: hsl(var(--foreground));
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.ss-input:focus {
+  border-color: var(--ss-blue);
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.1);
+}
+
+.ss-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.ss-scroll::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 999px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-timeline-live::after { animation: none; }
+  .ss-rail-fill, .ss-playhead, .ss-drop { transition: none; }
+}

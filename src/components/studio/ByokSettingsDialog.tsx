@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/auth/AuthProvider";
 import {
   clearApiKey,
   getApiKey,
@@ -42,6 +43,7 @@ export const ByokSettingsDialog = ({
   serverKeyConfigured = false,
   canHostVideo = false,
 }: ByokSettingsDialogProps) => {
+  const { isAdmin } = useAuth();
   const [value, setValue] = useState("");
   const [revealed, setRevealed] = useState(false);
   const [savedKey, setSavedKey] = useState<string | null>(null);
@@ -82,6 +84,34 @@ export const ByokSettingsDialog = ({
     setError(null);
     onKeyChanged?.();
   };
+
+  if (!isAdmin) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-primary" />
+              Admin-managed provider key
+            </DialogTitle>
+            <DialogDescription>
+              You do not need your own OpenRouter key during testing. Generations
+              use the admin backend key and deduct the model price from your ZAR balance.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+            Provider credentials are managed by the administrator. If a generation
+            fails because of provider setup or credits, contact the admin.
+          </div>
+          <DialogFooter>
+            <Button type="button" onClick={() => onOpenChange(false)}>
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

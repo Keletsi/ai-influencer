@@ -14,12 +14,13 @@ export const AppFooter = () => {
                 <Clapperboard className="h-4 w-4 text-primary-foreground" />
               </span>
               <span className="text-sm font-semibold text-foreground">
-                AI-influencer
+                OpenHiggsfield
               </span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Turn a portrait and a performance clip into a creator-ready video.
-              Bring your own OpenRouter key - your renders stay in your browser.
+              One studio for motion, images, characters and video edits — plus a
+              dedicated motion-transfer service. Admin-managed provider access during
+              testing; your renders stay in your browser.
             </p>
           </div>
 
@@ -35,12 +36,22 @@ export const AppFooter = () => {
                   </a>
                 </li>
                 <li>
-                  <a href="#recent-renders" className="hover:text-primary">
+                  <a href="/motion" className="hover:text-primary">
+                    Motion transfer
+                  </a>
+                </li>
+                <li>
+                  <a href="/sound" className="hover:text-primary">
+                    Sound Studio
+                  </a>
+                </li>
+                <li>
+                  <a href="/#recent-renders" className="hover:text-primary">
                     Recent renders
                   </a>
                 </li>
                 <li>
-                  <a href="#how-it-works" className="hover:text-primary">
+                  <a href="/motion#how-it-works" className="hover:text-primary">
                     How it works
                   </a>
                 </li>
@@ -89,10 +100,10 @@ export const AppFooter = () => {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} AI-influencer. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} OpenHiggsfield. All rights reserved.</p>
           <p>
-            Video generation is powered by OpenRouter. Use only footage you have
-            the rights to.
+            Generation is powered by OpenRouter. Use only footage you have the
+            rights to.
           </p>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { Sparkles, Loader2, Coins } from "lucide-react";
+import { Sparkles, Loader2, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -6,14 +6,12 @@ interface GenerateButtonProps {
   onClick?: () => void;
   isGenerating?: boolean;
   disabled?: boolean;
-  credits?: number;
 }
 
 export const GenerateButton = ({
   onClick,
   isGenerating = false,
   disabled = false,
-  credits = 10,
 }: GenerateButtonProps) => {
   return (
     <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:gap-5">
@@ -22,8 +20,8 @@ export const GenerateButton = ({
           Estimated cost
         </span>
         <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-          <Coins className="h-3.5 w-3.5 text-primary" />
-          {credits} credits
+          <Wallet className="h-3.5 w-3.5 text-primary" />
+          Uses ZAR balance
         </span>
       </div>
 

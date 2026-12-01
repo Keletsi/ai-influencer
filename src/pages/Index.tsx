@@ -27,6 +27,7 @@ import {
 } from "@/services/local-storage";
 import type { StoredFileMeta } from "@/services/local-storage";
 import { API_KEY_CHANGED_EVENT, hasApiKey } from "@/services/api-key";
+import { useAuth } from "@/auth/AuthProvider";
 import { toast } from "sonner";
 import type { GenerationSettings, UnifiedTaskResult } from "@/types/motion";
 
@@ -43,6 +44,7 @@ const DEFAULT_SETTINGS: GenerationSettings = {
 };
 
 const Index = () => {
+  const { isAdmin } = useAuth();
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationProgress, setGenerationProgress] = useState(0);
   const [generationStatus, setGenerationStatus] = useState("");
@@ -200,8 +202,10 @@ const Index = () => {
 
       if (!health.configured) {
         setGenerationStatus("API key missing");
-        toast.error("Add your OpenRouter key", {
-          description: health.message,
+        toast.error(isAdmin ? "Add your OpenRouter key" : "Provider key unavailable", {
+          description: isAdmin
+            ? health.message
+            : "The admin backend key is not available. Contact the administrator.",
           duration: 15000,
           action: { label: "Settings", onClick: () => setSettingsOpen(true) },
         });
@@ -285,7 +289,7 @@ const Index = () => {
     } finally {
       if (mountedRef.current) setIsGenerating(false);
     }
-  }, [referenceImage, motionVideo, settings, videoDuration]);
+  }, [referenceImage, motionVideo, settings, videoDuration, isAdmin]);
 
   const handleReferenceImageSelect = useCallback(async (file: File | null) => {
     if (!file) {
@@ -413,9 +417,16 @@ const Index = () => {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <AppHeader
-        keyConfigured={keyConfigured}
-        keySource={keySource}
-        onOpenSettings={() => setSettingsOpen(true)}
+        active="motion"
+        provider={
+          keyConfigured
+            ? keySource === "byok"
+              ? "Your key"
+              : "Server key"
+            : "Add key"
+        }
+        providerReady={keyConfigured}
+        onOpenProviders={() => setSettingsOpen(true)}
       />
 
       <main className="flex-1">
@@ -436,7 +447,7 @@ const Index = () => {
                 </h1>
 
                 <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                  Upload a portrait and a performance clip. AI-influencer copies the
+                  Upload a portrait and a performance clip. OpenHiggsfield copies the
                   movement, timing and camera work onto your character and returns a
                   share-ready video.
                 </p>
@@ -450,14 +461,20 @@ const Index = () => {
                   </Button>
                   <Button size="lg" variant="outline" className="gap-2" onClick={() => setSettingsOpen(true)}>
                     <KeyRound className="h-4 w-4" />
-                    {keyConfigured ? "Manage API key" : "Add your API key"}
+                    {isAdmin ? (keyConfigured ? "Manage admin key" : "Add admin key") : "Provider settings"}
                   </Button>
                 </div>
 
-                {!keyConfigured && serverOnline !== false && (
+                {isAdmin && !keyConfigured && serverOnline !== false && (
                   <p className="mt-4 text-sm text-amber-800">
                     No OpenRouter key detected. Add your own key to generate on your
                     own credits — it stays in this browser.
+                  </p>
+                )}
+                {!isAdmin && serverOnline !== false && (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Testing access uses the admin backend key. You do not need your own
+                    provider key; generation costs are deducted from your ZAR balance.
                   </p>
                 )}
               </div>
