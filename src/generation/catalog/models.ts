@@ -43,24 +43,44 @@ function videoSettings(opts: {
   minDuration?: number;
   maxDuration?: number;
   defaultDuration?: number;
+  /** Exact durations the provider accepts. Used when the range is not contiguous. */
+  durations?: readonly number[];
   audio?: boolean;
   ratios?: SettingField;
 }): Record<string, SettingField> {
   const resolutions = opts.resolutions ?? ["480p", "720p"];
+  const durations = Array.isArray(opts.durations) && opts.durations.length ? opts.durations : null;
+  const preferredDuration = opts.defaultDuration ?? 5;
+  const duration: SettingField = durations
+    ? {
+        type: "number-enum",
+        values: durations,
+        default: durations.includes(preferredDuration) ? preferredDuration : durations[0]!,
+      }
+    : {
+        type: "range",
+        min: opts.minDuration ?? 4,
+        max: opts.maxDuration ?? 12,
+        default: preferredDuration,
+      };
+
   return {
     aspectRatio: opts.ratios ?? baseRatio,
-    duration: {
-      type: "range",
-      min: opts.minDuration ?? 4,
-      max: opts.maxDuration ?? 12,
-      default: opts.defaultDuration ?? 5,
-    },
+    duration,
     resolution: {
       type: "enum",
       values: resolutions,
       default: opts.defaultResolution ?? resolutions[0]!,
     },
     ...(opts.audio === false ? {} : { generateAudio: { type: "boolean", default: false } }),
+  };
+}
+
+function ratioValues(values: readonly string[], fallback = "16:9"): SettingField {
+  return {
+    type: "enum",
+    values,
+    default: values.includes(fallback) ? fallback : values[0]!,
   };
 }
 
@@ -100,7 +120,7 @@ export const orSeedanceFast: ModelEntry = {
   label: "Seedance 2.0 Fast",
   blurb: "The Fast tier — same motion language, lower cost and latency.",
   roles: ROLE_CAPS.refs!,
-  settings: videoSettings({ resolutions: ["480p", "720p", "1080p"], minDuration: 4, maxDuration: 15 }),
+  settings: videoSettings({ resolutions: ["480p", "720p"], minDuration: 4, maxDuration: 15 }),
   price: { usd: 0.0538, unit: "second", note: "480p" },
 };
 
@@ -166,10 +186,11 @@ export const orVeo31Lite: ModelEntry = {
   blurb: "Google's lightest Veo — clean text-to-video and start-frame animation.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["720p"],
-    minDuration: 4,
-    maxDuration: 8,
+    resolutions: ["720p", "1080p"],
+    defaultResolution: "720p",
+    durations: [4, 6, 8],
     defaultDuration: 8,
+    ratios: ratioValues(["16:9", "9:16"]),
   }),
   price: { usd: 0.05, unit: "second" },
 };
@@ -184,11 +205,11 @@ export const orVeo31Fast: ModelEntry = {
   blurb: "Veo 3.1 at speed — cinematic motion with a first frame to steer it.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["720p", "1080p"],
+    resolutions: ["720p", "1080p", "4K"],
     defaultResolution: "720p",
-    minDuration: 4,
-    maxDuration: 8,
+    durations: [4, 6, 8],
     defaultDuration: 8,
+    ratios: ratioValues(["16:9", "9:16"]),
   }),
   price: { usd: 0.1, unit: "second", note: "720p" },
 };
@@ -203,11 +224,11 @@ export const orVeo31: ModelEntry = {
   blurb: "The full Veo 3.1 — the reference point for photoreal motion.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["720p", "1080p", "4k"],
+    resolutions: ["720p", "1080p", "4K"],
     defaultResolution: "720p",
-    minDuration: 4,
-    maxDuration: 8,
+    durations: [4, 6, 8],
     defaultDuration: 8,
+    ratios: ratioValues(["16:9", "9:16"]),
   }),
   price: { usd: 0.4, unit: "second", note: "720p" },
 };
@@ -222,11 +243,12 @@ export const orGeminiOmni12: ModelEntry = {
   blurb: "Omni multimodal — prompt, image, first frame, references and audio in one call.",
   roles: ROLE_CAPS.refs!,
   settings: videoSettings({
-    resolutions: ["360p", "720p", "1080p", "4k"],
+    resolutions: ["360p", "720p", "1080p", "4K"],
     defaultResolution: "720p",
-    minDuration: 4,
-    maxDuration: 12,
+    minDuration: 3,
+    maxDuration: 15,
     defaultDuration: 8,
+    ratios: ratioValues(["16:9", "9:16"]),
   }),
   price: { usd: 0.069504, unit: "second", note: "720p" },
 };
@@ -241,11 +263,12 @@ export const orGeminiOmni11: ModelEntry = {
   blurb: "The previous Omni Flash — still the widest input mix in the catalog.",
   roles: ROLE_CAPS.refs!,
   settings: videoSettings({
-    resolutions: ["360p", "720p", "1080p"],
+    resolutions: ["360p", "720p", "1080p", "4K"],
     defaultResolution: "720p",
-    minDuration: 4,
-    maxDuration: 12,
+    minDuration: 3,
+    maxDuration: 10,
     defaultDuration: 8,
+    ratios: ratioValues(["16:9", "9:16"]),
   }),
   price: { usd: 0.10136, unit: "second", note: "720p" },
 };
@@ -263,7 +286,7 @@ export const orWan30: ModelEntry = {
     resolutions: ["480p", "720p", "1080p"],
     defaultResolution: "720p",
     minDuration: 2,
-    maxDuration: 15,
+    maxDuration: 30,
     defaultDuration: 5,
   }),
   price: { usd: 0.05, unit: "second" },
@@ -279,10 +302,10 @@ export const orWan30Prime: ModelEntry = {
   blurb: "Wan's premium tier — text, frames or a source clip, with steadier motion.",
   roles: { start: 1, end: 1, video: 1 },
   settings: videoSettings({
-    resolutions: ["720p", "1080p"],
+    resolutions: ["480p", "720p", "1080p"],
     defaultResolution: "720p",
     minDuration: 2,
-    maxDuration: 15,
+    maxDuration: 30,
     defaultDuration: 5,
   }),
   price: { usd: 0.068, unit: "second", note: "720p" },
@@ -303,6 +326,7 @@ export const orHappyHorse11: ModelEntry = {
     minDuration: 3,
     maxDuration: 15,
     defaultDuration: 5,
+    audio: false,
   }),
   price: { usd: 0.0988, unit: "second", note: "720p" },
 };
@@ -317,10 +341,12 @@ export const orHappyHorse10: ModelEntry = {
   blurb: "The original Happy Horse — a lower-cost route to the same look.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["720p"],
+    resolutions: ["720p", "1080p"],
+    defaultResolution: "720p",
     minDuration: 3,
     maxDuration: 15,
     defaultDuration: 5,
+    audio: false,
   }),
   price: { usd: 0.0988, unit: "second" },
 };
@@ -335,10 +361,9 @@ export const orHailuo3: ModelEntry = {
   blurb: "MiniMax's Hailuo 3 — expressive motion and a strong first frame.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["720p", "1080p"],
-    defaultResolution: "720p",
-    minDuration: 4,
-    maxDuration: 10,
+    resolutions: ["2K"],
+    minDuration: 5,
+    maxDuration: 15,
     defaultDuration: 6,
   }),
   price: { usd: 0.13, unit: "second", note: "720p" },
@@ -354,11 +379,12 @@ export const orHailuo3Max: ModelEntry = {
   blurb: "The Max tier — Hailuo's most controlled camera and subject motion.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["720p", "1080p"],
-    defaultResolution: "720p",
-    minDuration: 4,
-    maxDuration: 10,
+    resolutions: ["480p", "768p"],
+    defaultResolution: "768p",
+    minDuration: 5,
+    maxDuration: 15,
     defaultDuration: 6,
+    audio: false,
   }),
   price: { usd: 0.05, unit: "second" },
 };
@@ -373,11 +399,11 @@ export const orHailuo23: ModelEntry = {
   blurb: "The 2.3 line — reliable character motion at a mid price.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["720p", "1080p"],
-    defaultResolution: "720p",
-    minDuration: 4,
-    maxDuration: 10,
+    resolutions: ["1080p"],
+    durations: [6, 10],
     defaultDuration: 6,
+    ratios: ratioValues(["16:9"]),
+    audio: false,
   }),
   price: { usd: 0.0817, unit: "second", note: "720p" },
 };
@@ -412,8 +438,8 @@ export const orGrokVideo15: ModelEntry = {
   settings: videoSettings({
     resolutions: ["480p", "720p", "1080p"],
     defaultResolution: "720p",
-    minDuration: 2,
-    maxDuration: 20,
+    minDuration: 1,
+    maxDuration: 15,
     defaultDuration: 6,
   }),
   price: { usd: 0.08, unit: "second", note: "720p" },
@@ -430,9 +456,10 @@ export const orGrokVideo: ModelEntry = {
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
     resolutions: ["480p", "720p"],
-    minDuration: 2,
+    minDuration: 1,
     maxDuration: 15,
     defaultDuration: 6,
+    audio: false,
   }),
   price: { usd: 0.05, unit: "second" },
 };
@@ -447,11 +474,12 @@ export const orRunwayGen45: ModelEntry = {
   blurb: "Runway's Gen-4.5 — art-directed motion with a strong first frame.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["720p", "1080p"],
-    defaultResolution: "720p",
-    minDuration: 5,
+    resolutions: ["720p"],
+    minDuration: 2,
     maxDuration: 10,
     defaultDuration: 10,
+    ratios: ratioValues(["16:9", "9:16"]),
+    audio: false,
   }),
   price: { usd: 0.12, unit: "second", note: "720p" },
 };
@@ -482,10 +510,10 @@ export const orFlux3Video: ModelEntry = {
   blurb: "Black Forest Labs' video model — crisp frames and controlled camera moves.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["480p", "720p", "1080p"],
+    resolutions: ["720p", "1080p", "2K", "4K"],
     defaultResolution: "720p",
-    minDuration: 3,
-    maxDuration: 12,
+    minDuration: 5,
+    maxDuration: 20,
     defaultDuration: 5,
   }),
   price: { usd: 0.17, unit: "second" },
@@ -532,10 +560,11 @@ export const orMischief1: ModelEntry = {
   blurb: "A tiny, playful model — the least expensive way to see a prompt move.",
   roles: ROLE_CAPS.frames!,
   settings: videoSettings({
-    resolutions: ["480p"],
-    minDuration: 2,
-    maxDuration: 8,
-    defaultDuration: 4,
+    resolutions: ["480p", "720p"],
+    durations: [3, 5],
+    defaultDuration: 5,
+    ratios: ratioValues(["16:9"]),
+    audio: false,
   }),
   price: { usd: 0.005, unit: "second" },
 };
@@ -551,7 +580,11 @@ export const orHeyGenVideo1: ModelEntry = {
   roles: { start: 1, audio: 1 },
   settings: {
     aspectRatio: { type: "enum", values: ["16:9", "9:16", "1:1"], default: "16:9" },
-    resolution: { type: "enum", values: ["720p", "1080p"], default: "1080p" },
+    resolution: {
+      type: "enum",
+      values: ["480p", "768p", "1080p", "2K"],
+      default: "1080p",
+    },
   },
   price: { usd: 0.02, unit: "second" },
 };
@@ -747,6 +780,7 @@ export const ALL_MODELS: readonly ModelEntry[] = [
   orWan30Prime,
   orHappyHorse11,
   orHappyHorse10,
+  orHailuo3,
   orHailuo3Max,
   orHailuo23,
   orGrokVideoLite,

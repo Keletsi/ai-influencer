@@ -203,6 +203,96 @@ export async function resolveProviderUrl(
   return null;
 }
 
+/** What `/videos/models` says one model accepts. */
+export interface VideoSpec {
+  durations?: number[];
+  resolutions?: string[];
+  ratios?: string[];
+}
+
+let videoSpecCache: { at: number; specs: Map<string, VideoSpec> } | null = null;
+
+function stringList(value: unknown): string[] | undefined {
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : undefined;
+}
+
+function numberList(value: unknown): number[] | undefined {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is number => typeof entry === "number" && Number.isFinite(entry))
+    : undefined;
+}
+
+/** Fetch and cache the provider's live video capabilities. */
+async function videoSpecs(key: string): Promise<Map<string, VideoSpec>> {
+  if (videoSpecCache && Date.now() - videoSpecCache.at < 10 * 60_000) return videoSpecCache.specs;
+  const data = await orGet("/videos/models", key);
+  const list = Array.isArray(data.data) ? data.data : [];
+  const specs = new Map<string, VideoSpec>();
+  for (const entry of list) {
+    const record = asRecord(entry);
+    const id = typeof record.id === "string" ? record.id : typeof record.model === "string" ? record.model : "";
+    if (!id) continue;
+    specs.set(id, {
+      durations: numberList(record.supported_durations),
+      resolutions: stringList(record.supported_resolutions),
+      ratios: stringList(record.supported_aspect_ratios),
+    });
+  }
+  videoSpecCache = { at: Date.now(), specs };
+  return specs;
+}
+
+/** Reject settings the provider's own model list says it cannot run. */
+export function validateVideoSettings(plane: ValidPlane, spec: VideoSpec): void {
+  const duration = plane.settings.duration;
+  const durations = spec.durations?.filter((value) => value > 0);
+  if (
+    typeof duration === "number" &&
+    durations?.length &&
+    !spec.durations?.includes(-1) &&
+    !durations.includes(duration)
+  ) {
+    throw new GenerationError(
+      `Duration ${duration}s is not supported for this model. Supported durations: ${durations.join(", ")}s.`,
+      400,
+    );
+  }
+
+  const resolution = plane.settings.resolution;
+  if (
+    typeof resolution === "string" &&
+    resolution &&
+    spec.resolutions?.length &&
+    !spec.resolutions.includes(resolution)
+  ) {
+    throw new GenerationError(
+      `Resolution ${resolution} is not supported for this model. Supported resolutions: ${spec.resolutions.join(", ")}.`,
+      400,
+    );
+  }
+
+  const ratio = plane.settings.aspectRatio;
+  if (typeof ratio === "string" && ratio && spec.ratios?.length && !spec.ratios.includes(ratio)) {
+    throw new GenerationError(
+      `Aspect ratio ${ratio} is not supported for this model. Supported ratios: ${spec.ratios.join(", ")}.`,
+      400,
+    );
+  }
+}
+
+/** Best-effort check before a reservation. A provider list outage must not
+ *  block a run the user is waiting on, so it is deliberately swallowed. */
+export async function assertVideoSettings(plane: ValidPlane, key: string): Promise<void> {
+  try {
+    const specs = await videoSpecs(key);
+    const spec = specs.get(plane.model.providerModel);
+    if (spec) validateVideoSettings(plane, spec);
+  } catch (error) {
+    if (error instanceof GenerationError && error.status === 400) throw error;
+    console.warn("[Studio] Could not read provider video capabilities:", error);
+  }
+}
+
 /* ------------------------------- OpenRouter ------------------------------ */
 
 export function orHeaders(key: string): Record<string, string> {

@@ -7,6 +7,7 @@ import {
   jobView,
   usageCostUsd,
   validatePlane,
+  validateVideoSettings,
   videoStatus,
 } from "../../../api/generate/_core.js";
 import type { JobRecord } from "../../../api/generate/_store.js";
@@ -78,8 +79,48 @@ describe("provider credentials", () => {
   });
 });
 
-describe("provider status parsing", () => {
-  it("reads signed urls and usage from either response envelope", () => {
+describe("live provider settings", () => {
+  const spec = {
+    durations: [3, 5],
+    resolutions: ["480p", "720p"],
+    ratios: ["16:9"],
+  };
+
+  function mischief(settings: Record<string, unknown>) {
+    return validatePlane({
+      provider: "openrouter",
+      providerModel: "tbc/mischief-1",
+      model: "or-mischief-1",
+      surface: "video",
+      prompt: { text: "a boat" },
+      media: {},
+      settings,
+    });
+  }
+
+  it("rejects a duration the provider does not serve", () => {
+    expect(() => validateVideoSettings(mischief({ duration: 4 }), spec)).toThrow(
+      /Duration 4s is not supported/,
+    );
+  });
+
+  it("rejects an unsupported resolution or ratio", () => {
+    expect(() =>
+      validateVideoSettings(mischief({ duration: 5, resolution: "1080p" }), spec),
+    ).toThrow(/Resolution 1080p is not supported/);
+    expect(() =>
+      validateVideoSettings(mischief({ duration: 5, aspectRatio: "9:16" }), spec),
+    ).toThrow(/Aspect ratio 9:16 is not supported/);
+  });
+
+  it("accepts a supported combination", () => {
+    expect(() =>
+      validateVideoSettings(mischief({ duration: 5, resolution: "720p", aspectRatio: "16:9" }), spec),
+    ).not.toThrow();
+  });
+});
+
+describe("provider status parsing", () => {  it("reads signed urls and usage from either response envelope", () => {
     const parsed = videoStatus({
       data: { status: "completed", usage: { cost: 0.12 } },
       urls: [{ url: "https://cdn.example/a.mp4" }],

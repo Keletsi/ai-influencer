@@ -13,7 +13,12 @@ import {
   requireUser,
   resolveOpenRouterKey,
 } from "../_auth.js";
-import { canAccessJob, jobView, validatePlane } from "../generate/_core.js";
+import {
+  assertVideoSettings,
+  canAccessJob,
+  jobView,
+  validatePlane,
+} from "../generate/_core.js";
 import { advanceJob, recoverJob, submitJob } from "../generate/_runner.js";
 import { createJob, getJob, listJobs, type JobRecord } from "../generate/_store.js";
 
@@ -55,6 +60,7 @@ async function handleSubmit(req: VercelRequest, res: VercelResponse): Promise<vo
 
   try {
     const plane = validatePlane(req.body);
+    if (plane.model.surface === "video") await assertVideoSettings(plane, key);
     const requestId = randomUUID();
     const costCents =
       user.role === "admin"

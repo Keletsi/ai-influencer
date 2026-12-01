@@ -141,6 +141,28 @@ export function SettingPopover({
     );
   }
 
+  if (field.type === "number-enum") {
+    const value = typeof values[settingKey] === "number" ? (values[settingKey] as number) : field.default;
+    return (
+      <div
+        className="ohf-popover ohf-popover--setting ohf-popover--list"
+        role="dialog"
+        aria-label={label}
+      >
+        <Field label={label}>
+          <OptionList
+            options={field.values.map((option) => ({
+              value: String(option),
+              label: settingValueLabel(settingKey, option),
+            }))}
+            value={String(value)}
+            onChange={(next) => settings.set(model.id, { [settingKey]: Number(next) })}
+          />
+        </Field>
+      </div>
+    );
+  }
+
   const value = typeof values[settingKey] === "number" ? (values[settingKey] as number) : field.default;
   return (
     <div className="ohf-popover ohf-popover--setting ohf-scroll" role="dialog" aria-label={label}>

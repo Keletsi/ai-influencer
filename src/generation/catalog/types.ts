@@ -14,6 +14,7 @@ export type MediaItem = {
 
 export type SettingField =
   | { type: "enum"; values: readonly string[]; default: string }
+  | { type: "number-enum"; values: readonly number[]; default: number }
   | { type: "range"; min: number; max: number; default: number; step?: number }
   | { type: "boolean"; default: boolean };
 
