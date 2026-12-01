@@ -70,6 +70,41 @@ export function resolveOpenRouterKey(
 }
 
 /**
+ * Best-effort identity for status endpoints: no response is written, so a page
+ * can render before auth has settled. Used only to decide whether an admin's
+ * browser key may override the deployment key.
+ */
+export async function optionalUser(req: VercelRequest): Promise<AuthedUser | null> {
+  const bearer = getBearerToken(req);
+  const cookie = getSessionCookie(req);
+  if (!bearer && !cookie) return null;
+
+  try {
+    const auth = getFirebaseAuth();
+    const db = getFirestore();
+    const decoded = bearer
+      ? await auth.verifyIdToken(bearer, true)
+      : await auth.verifySessionCookie(cookie ?? "", true);
+    const profile = await getUserProfile(db, decoded?.uid);
+    if (!profile || profile.disabled) return null;
+
+    const role =
+      profile.role === "admin" && isAdminEmail(profile.email, configuredAdminEmail())
+        ? "admin"
+        : "user";
+
+    return {
+      uid: profile.uid,
+      email: typeof profile.email === "string" ? profile.email : null,
+      role,
+      disabled: profile.disabled,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Verify a bearer token or session cookie and load the live profile. Shared by
  * the proxied generation routes so a disabled account can never spend credits
  * and a Firestore blip is reported as 503 rather than a silent sign-out.
