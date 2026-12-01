@@ -30,7 +30,7 @@ export const USER_PROFILE_FIELDS = Object.freeze([
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-class AuthError extends Error {
+export class AuthError extends Error {
   constructor(message, status = 401) {
     super(message);
     this.name = "AuthError";
