@@ -1,72 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-import {
-  configuredAdminEmail,
-  getBearerToken,
-  getSessionCookie,
-  getUserProfile,
-  isAdminEmail,
-  isInvalidSessionError,
-  isMutationOriginAllowed,
-} from '../server/auth-routes.js';
-import {
-  FirebaseConfigurationError,
-  getFirebaseAuth,
-  getFirestore,
-} from '../server/firebase.js';
+import { requireUser, resolveOpenRouterKey } from './_auth.js';
 
 const OPENROUTER_ORIGIN = 'https://openrouter.ai';
 const OPENROUTER_API_PREFIX = '/api/v1';
-
-/** Value shipped in .env.example - never a working key. */
-const PLACEHOLDER_KEYS = [
-  'your_openrouter_api_key_here',
-  'your_api_key',
-  'sk-or-v1-',
-];
-
-/**
- * Read and validate the API key.
- *
- * A key that is set but blank, whitespace-padded, quoted, or still the
- * placeholder must fail here. Forwarding `Bearer ` produces OpenRouter's
- * opaque "Missing Authentication header", which is far harder to diagnose.
- *
- * BYOK: only the configured admin may override the deployment key from the
- * browser (`x-openrouter-key`), matching the Express proxy. Every other
- * signed-in visitor spends the server key, so a stolen browser key cannot
- * unlock someone else's credits and an unauthenticated caller cannot spend
- * the deployment's key at all.
- */
-function sanitizeKey(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-
-  // Undo accidental quoting and stray whitespace from .env editing
-  const key = raw.trim().replace(/^["']|["']$/g, '').trim();
-
-  if (!key) return null;
-  if (PLACEHOLDER_KEYS.includes(key)) return null;
-
-  return key;
-}
-
-function headerKey(req: VercelRequest): string | null {
-  const header = req.headers['x-openrouter-key'];
-  return sanitizeKey(Array.isArray(header) ? header[0] : header);
-}
-
-function readApiKey(
-  req: VercelRequest,
-  role: 'admin' | 'user'
-): { key: string | null; source: 'byok' | 'server' | 'none' } {
-  const fromHeader = role === 'admin' ? headerKey(req) : null;
-  if (fromHeader) return { key: fromHeader, source: 'byok' };
-
-  const fromEnv = sanitizeKey(process.env.OPENROUTER_API_KEY);
-  if (fromEnv) return { key: fromEnv, source: 'server' };
-
-  return { key: null, source: 'none' };
-}
 
 function missingKeyMessage(): string {
   return (
@@ -101,69 +38,6 @@ function applyCors(res: VercelResponse): void {
     'Access-Control-Allow-Headers',
     'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization, X-OpenRouter-Key'
   );
-}
-
-interface AuthedUser {
-  uid: string;
-  role: 'admin' | 'user';
-}
-
-/**
- * The proxy holds the deployment key, so it must not be usable anonymously.
- * Mirrors `requireAuth` in server.js: bearer token or session cookie, a live
- * (non-disabled) profile, and a same-origin check for cookie mutations.
- */
-async function requireUser(req: VercelRequest, res: VercelResponse): Promise<AuthedUser | null> {
-  const bearer = getBearerToken(req);
-  const cookie = getSessionCookie(req);
-
-  if (!bearer && !cookie) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return null;
-  }
-
-  const method = String(req.method || 'GET').toUpperCase();
-  if (cookie && !bearer && method !== 'GET' && method !== 'HEAD' && !isMutationOriginAllowed(req)) {
-    res.status(403).json({ error: 'Cross-origin cookie requests are not allowed.' });
-    return null;
-  }
-
-  try {
-    const auth = getFirebaseAuth();
-    const db = getFirestore();
-    const decoded = bearer
-      ? await auth.verifyIdToken(bearer, true)
-      : await auth.verifySessionCookie(cookie ?? '', true);
-    const profile = await getUserProfile(db, decoded?.uid);
-
-    if (!profile) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return null;
-    }
-    if (profile.disabled) {
-      res.status(403).json({ error: 'This account is disabled.' });
-      return null;
-    }
-
-    const role =
-      profile.role === 'admin' && isAdminEmail(profile.email, configuredAdminEmail())
-        ? 'admin'
-        : 'user';
-
-    return { uid: profile.uid, role };
-  } catch (error) {
-    if (error instanceof FirebaseConfigurationError) {
-      res.status(503).json({ error: error.message });
-      return null;
-    }
-    if (isInvalidSessionError(error)) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return null;
-    }
-    // A profile-store outage is not a sign-out; the browser can retry.
-    res.status(503).json({ error: 'Authentication is temporarily unavailable.' });
-    return null;
-  }
 }
 
 /**
@@ -215,7 +89,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const user = await requireUser(req, res);
     if (!user) return;
 
-    const { key: apiKey } = readApiKey(req, user.role);
+    const { key: apiKey } = resolveOpenRouterKey(req, user.role);
     if (!apiKey) {
       return res.status(500).json({
         error: 'API credentials not configured',

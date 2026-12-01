@@ -1,15 +1,33 @@
+import { upload } from "@vercel/blob/client";
+
+function safeName(file: File): string {
+  return file.name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 120) || "upload.bin";
+}
+
 /**
- * Attach a file from the composer. Uploads go through the local server,
- * which stores the bytes and hands back a same-origin URL — the providers
- * receive either that path (converted to a data URI server-side where they
- * accept one) or a public URL minted from PUBLIC_URL.
+ * Attach a file from the composer.
+ *
+ * In production the browser uploads straight to Vercel Blob after asking
+ * `/api/uploads` for a short-lived token; the bytes never squeeze through a
+ * Function's 4.5 MB body limit. The local Express server has no Blob store, so
+ * a failed token flow falls back to its raw-bytes endpoint.
  */
 export async function uploadMedia(file: File): Promise<{ url: string }> {
-  /* The server takes the file's raw bytes and reads its name from a header
-     (POST /api/uploads). Posting FormData here wrapped the bytes in a multipart
-     envelope that the server stored verbatim, so the saved "image" could never
-     be decoded and its thumbnail came back blank. */
-  const name = file.name.replace(/[^\x20-\x7E]/g, "_") || "upload.bin";
+  const name = safeName(file);
+
+  try {
+    const blob = await upload(`uploads/${Date.now()}-${name}`, file, {
+      access: "public",
+      handleUploadUrl: "/api/uploads",
+      contentType: file.type || "application/octet-stream",
+      /* Clips are large; multipart parallelises them and retries each part. */
+      multipart: file.size > 8 * 1024 * 1024,
+    });
+    if (blob?.url) return { url: blob.url };
+  } catch {
+    /* Not a Blob deployment — use the local server's raw upload below. */
+  }
+
   const response = await fetch("/api/uploads", {
     method: "POST",
     headers: {
