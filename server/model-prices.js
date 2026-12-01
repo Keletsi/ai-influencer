@@ -127,10 +127,10 @@ export function estimateModelCostCents(providerModel, settings = {}, options = {
 export function formatZarCents(cents) {
   const value = Number(cents);
   if (!Number.isFinite(value)) return "R0,00";
-  return new Intl.NumberFormat("en-ZA", {
-    style: "currency",
-    currency: "ZAR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value / 100);
+  /* Format manually instead of Intl.NumberFormat("en-ZA"): ICU data varies
+     between machines and CI images, where the locale falls back to en-US and
+     renders "R 10.00" instead of the South African "R 10,00". */
+  const [whole, fraction] = (value / 100).toFixed(2).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return `R ${grouped},${fraction}`;
 }
