@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenHiggsfield — Deployed Structure Map</title>
+<style>
+  :root{
+    --ink:#132238;
+    --paper:#f6f0e4;
+    --card:#fffdf8;
+    --blue:#2563eb;
+    --coral:#e25f4c;
+    --mint:#1d9484;
+    --amber:#df9b2f;
+    --purple:#7357bf;
+    --muted:#657084;
+    --line:rgba(19,34,56,.14);
+    --shadow:0 10px 24px rgba(19,34,56,.08);
+    --mono:"Cascadia Mono","Consolas","Courier New",monospace;
+    --sans:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    --serif:Georgia,"Times New Roman",serif;
+  }
+  *{box-sizing:border-box}
+  @page{size:420mm 297mm;margin:0}
+  html,body{margin:0;padding:0;background:#d9d3c6;color:var(--ink);font-family:var(--sans);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .page{
+    width:1587px;height:1122px;position:relative;overflow:hidden;page-break-after:always;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(37,99,235,.07), transparent 34%),
+      radial-gradient(circle at 88% 88%, rgba(226,95,76,.07), transparent 36%),
+      var(--paper);
+  }
+  .page:last-child{page-break-after:auto}
+  .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(19,34,56,.14) 1px, transparent 1px);background-size:23px 23px;opacity:.42;pointer-events:none}
+  .frame{position:absolute;inset:17px;border:1.5px solid rgba(19,34,56,.32);border-radius:8px;pointer-events:none}
+  .frame:after{content:"";position:absolute;inset:7px;border:1px dashed rgba(19,34,56,.18);border-radius:4px}
+
+  header{position:absolute;left:38px;right:38px;top:30px;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:30px}
+  .brand{font:700 10px/1 var(--sans);letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+  h1{font:700 43px/.95 var(--serif);letter-spacing:-.035em;margin:7px 0 5px}
+  .sub{font-size:12.5px;line-height:1.45;color:#3c4658;max-width:880px}
+  .header-right{text-align:right;min-width:320px}
+  .live{display:inline-flex;align-items:center;gap:7px;background:#0f2f2a;color:#d9fff7;border:1px solid #0b241f;border-radius:999px;padding:6px 11px;font:700 9.5px/1 var(--sans);letter-spacing:.12em}
+  .live span{width:7px;height:7px;border-radius:50%;background:#3ee0b0;box-shadow:0 0 0 3px rgba(62,224,176,.18)}
+  .header-right .url{font:600 11px/1.4 var(--mono);color:#1f3b66;margin-top:8px}
+  .header-right .meta{font:600 9.5px/1.5 var(--sans);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+  .rule{position:absolute;left:38px;right:38px;top:126px;height:1px;background:var(--line);z-index:3}
+
+  .card{position:absolute;background:var(--card);border:1.5px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 rgba(19,34,56,.075);padding:15px 16px 14px;z-index:2}
+  .card:before{content:"";position:absolute;left:16px;right:16px;top:42px;height:1px;background:var(--line)}
+  .kicker{font:700 9px/1 var(--sans);letter-spacing:.19em;color:var(--muted);text-transform:uppercase}
+  .title{font:700 19px/1.1 var(--serif);letter-spacing:-.02em;margin:4px 0 0;display:flex;align-items:center;gap:8px}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font:700 10px/1 var(--sans);letter-spacing:.02em;flex:none}
+  .icon{width:19px;height:19px;color:var(--blue);flex:none}
+  .icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .body{position:relative;margin-top:15px}
+  .rows{display:flex;flex-direction:column;gap:7px}
+  .row{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.34;color:#243247}
+  .row b{font-weight:700;color:var(--ink)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);margin-top:5px;flex:none}
+  .dot.coral{background:var(--coral)} .dot.mint{background:var(--mint)} .dot.amber{background:var(--amber)} .dot.purple{background:var(--purple)}
+  .stack{display:flex;flex-direction:column;gap:5px;margin-top:7px}
+  .mini{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8f7f1;border:1px solid #e5e1d5;border-radius:8px;padding:5px 7px;font-size:10px;line-height:1.2}
+  .mini .code{font-size:9.5px}
+  .flowline{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:9px;font:700 9px/1 var(--sans);color:#657084;text-transform:uppercase;letter-spacing:.05em}
+  .flowline .chip{font-size:8.2px;padding:2px 6px}
+  .code{font:600 9.8px/1.2 var(--mono);background:#eef3fb;border:1px solid #d5e0f2;border-radius:5px;padding:1px 4px;color:#15355f;white-space:nowrap}
+  .chip{display:inline-flex;align-items:center;gap:4px;background:#eef2ff;border:1px solid #c7d2fe;color:#1e40af;border-radius:999px;padding:3px 7px;font:700 8.8px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+  .chip.coral{background:#fff0ec;border-color:#f4c1b7;color:#9a2f20}
+  .chip.mint{background:#e9f8f4;border-color:#b7e6dc;color:#0d6b5f}
+  .chip.amber{background:#fff6e3;border-color:#f1d49a;color:#8a5a0a}
+  .chip.purple{background:#f1edff;border-color:#d3c8f5;color:#4f359e}
+  .note{position:relative;margin-top:12px;background:#fff;border:1.5px solid var(--ink);border-radius:14px;padding:8px 10px;font-size:10.8px;line-height:1.34;box-shadow:3px 3px 0 rgba(19,34,56,.06)}
+  .note:after{content:"";position:absolute;left:20px;bottom:-7px;width:12px;height:12px;background:#fff;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(45deg)}
+  .note b{font-weight:700}
+  .note.coral{border-color:var(--coral);background:#fff8f5} .note.coral:after{background:#fff8f5;border-color:var(--coral)}
+  .note.mint{border-color:var(--mint);background:#f5fffc} .note.mint:after{background:#f5fffc;border-color:var(--mint)}
+  .note.amber{border-color:var(--amber);background:#fffaf0} .note.amber:after{background:#fffaf0;border-color:var(--amber)}
+  .note.purple{border-color:var(--purple);background:#faf7ff} .note.purple:after{background:#faf7ff;border-color:var(--purple)}
+
+  .wires{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible}
+  .wires text{font:700 9px var(--sans);letter-spacing:.08em;fill:#3e4b5f;paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+
+  .guide{position:absolute;left:1300px;top:160px;width:257px;height:900px;z-index:2;background:#132238;color:#f5efe3;border-radius:18px;padding:18px 16px;box-shadow:8px 8px 0 rgba(19,34,56,.12)}
+  .guide .kicker{color:#9db0c8}
+  .guide h2{font:700 21px/1.1 var(--serif);margin:5px 0 12px;color:#fff}
+  .guide p{font-size:10.5px;line-height:1.45;color:#c8d3e2;margin:0 0 10px}
+  .legend{display:flex;flex-direction:column;gap:9px;margin:14px 0 16px}
+  .leg{display:flex;align-items:center;gap:8px;font-size:10px;line-height:1.25;color:#e9eef5}
+  .swatch{width:34px;height:0;border-top:3px solid #fff;flex:none;border-radius:2px}
+  .swatch.dash{border-top-style:dashed}.swatch.dot{border-top-style:dotted}
+  .swatch.blue{border-color:#6da0ff}.swatch.coral{border-color:#ff8b78}.swatch.mint{border-color:#55d6c2}.swatch.amber{border-color:#f2c46d}.swatch.purple{border-color:#b7a4ff}
+  .guide .rule2{height:1px;background:rgba(255,255,255,.16);margin:14px 0}
+  .guide h3{font:700 9px/1.2 var(--sans);letter-spacing:.18em;color:#9db0c8;text-transform:uppercase;margin:0 0 8px}
+  .guide ol{margin:0;padding-left:16px;color:#e9eef5;font-size:10px;line-height:1.55}
+  .guide ol li::marker{color:#f2c46d;font-weight:700}
+  .guide .stat{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#c8d3e2;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.12)}
+  .guide .stat b{color:#fff;font-size:12px;font-family:var(--mono)}
+  .stamp{margin-top:14px;border:1.5px solid #f2c46d;border-radius:10px;padding:8px 9px;color:#f8e5b8;font:700 9px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;transform:rotate(-1.2deg)}
+
+  footer{position:absolute;left:38px;right:38px;bottom:18px;z-index:3;display:flex;justify-content:space-between;gap:20px;font:600 8.8px/1.3 var(--sans);letter-spacing:.08em;color:#657084;text-transform:uppercase}
+  footer b{color:#243247}
+
+  /* exact positions */
+  .p1-browser{left:30px;top:160px;width:300px;height:440px}
+  .p1-admin{left:30px;top:630px;width:300px;height:430px}
+  .p1-vercel{left:360px;top:160px;width:500px;height:500px}
+  .p1-fire{left:360px;top:690px;width:500px;height:370px}
+  .p1-openrouter{left:890px;top:160px;width:380px;height:290px}
+  .p1-blob{left:890px;top:480px;width:380px;height:330px}
+  .p1-secrets{left:890px;top:840px;width:380px;height:220px}
+
+  /* page 2 */
+  .p2-station{width:345px;height:280px}
+  .s1{left:30px;top:170px}.s2{left:414px;top:170px}.s3{left:798px;top:170px}.s4{left:1182px;top:170px}
+  .s8{left:30px;top:600px}.s7{left:414px;top:600px}.s6{left:798px;top:600px}.s5{left:1182px;top:600px}
+  .p2-credit{left:30px;top:480px;width:1420px;height:92px;background:#fffaf0;border:1.5px solid var(--amber);border-radius:16px;box-shadow:5px 5px 0 rgba(223,155,47,.12);position:absolute;z-index:2;padding:13px 16px}
+  .p2-credit .kicker{color:#8a5a0a}
+  .lane-stamp{position:absolute;right:18px;top:24px;text-align:right;color:#8a5a0a;font:700 9px/1.45 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+  .creditflow{display:flex;align-items:center;gap:10px;margin-top:7px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #e3c37d;border-radius:999px;padding:5px 9px;font:700 10px/1 var(--mono);color:#5f3d06}
+  .arrow{font:700 16px/1 var(--sans);color:#b07817}
+  .p2-callout{position:absolute;top:920px;height:150px;width:735px;z-index:2;border-radius:16px;padding:14px 16px;border:1.5px solid var(--ink);box-shadow:5px 5px 0 rgba(19,34,56,.07);background:#fffdf8}
+  .p2-callout.left{left:30px}.p2-callout.right{left:795px}
+  .p2-callout h3{font:700 16px/1.1 var(--serif);margin:0 0 7px;display:flex;align-items:center;gap:8px}
+  .p2-callout p{font-size:10.6px;line-height:1.4;color:#2c3a4e;margin:0 0 5px}
+  .p2-callout .chip{margin-bottom:5px}
+  .tag{font:700 8.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .station-line{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:10.2px;line-height:1.35;color:#2c3a4e}
+  .station-line .code{font-size:9px}
+  .station .body{margin-top:12px}
+  .station .note{margin-top:9px;font-size:10px;padding:7px 8px}
+  .p2-arrow-label{position:absolute;z-index:3;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 7px;font:700 8.5px/1.2 var(--sans);letter-spacing:.06em;color:#3e4b5f;text-transform:uppercase}
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 ============================== -->
+<div class="page">
+  <div class="dots"></div>
+  <div class="frame"></div>
+
+  <header>
+    <div>
+      <div class="brand">OpenHiggsfield · Live architecture</div>
+      <h1>Deployed Structure Map</h1>
+      <div class="sub">A field guide to the Vercel stack: who holds the provider key, where a generation lives while it runs, and how a clip becomes a finished result.</div>
+    </div>
+    <div class="header-right">
+      <div class="live"><span></span> Production</div>
+      <div class="url">openhiggsfield-alpha.vercel.app</div>
+      <div class="meta">A3 landscape · 2 pages · 02 Dec 2026</div>
+    </div>
+  </header>
+  <div class="rule"></div>
+
+  <!-- wires -->
+  <svg class="wires" viewBox="0 0 1587 1123" aria-hidden="true">
+    <defs>
+      <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+      <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e25f4c"/></marker>
+      <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d9484"/></marker>
+      <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#df9b2f"/></marker>
+      <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7357bf"/></marker>
+    </defs>
+
+    <!-- browser <-> vercel : session + API -->
+    <path d="M330 300 H360" fill="none" stroke="#2563eb" stroke-width="2.6" marker-start="url(#ab)" marker-end="url(#ab)"/>
+    <!-- vercel <-> firestore : jobs + credits -->
+    <path d="M610 660 V690" fill="none" stroke="#1d9484" stroke-width="2.6" marker-start="url(#am)" marker-end="url(#am)"/>
+    <!-- vercel -> openrouter : submit / poll -->
+    <path d="M860 300 H890" fill="none" stroke="#e25f4c" stroke-width="2.8" marker-end="url(#ac)"/>
+    <!-- vercel -> blob : archive -->
+    <path d="M860 510 C870 525 880 535 890 545" fill="none" stroke="#df9b2f" stroke-width="2.6" marker-end="url(#aa)"/>
+    <!-- browser -> blob : direct upload token -->
+    <path d="M330 560 H345 V675 H890 V700" fill="none" stroke="#df9b2f" stroke-width="2.4" stroke-dasharray="7 6" marker-end="url(#aa)"/>
+    <!-- openrouter <-> blob : provider fetches public clip / result -->
+    <path d="M1080 450 V480" fill="none" stroke="#1d9484" stroke-width="2.4" stroke-dasharray="2 6" marker-start="url(#am)" marker-end="url(#am)"/>
+    <!-- admin -> vercel : admin API -->
+    <path d="M330 800 H360" fill="none" stroke="#7357bf" stroke-width="2.6" marker-end="url(#ap)"/>
+
+    <!-- server-only L-shaped zone: Vercel + Firestore + secrets -->
+    <path d="M372 145 H854 Q878 145 878 169 V804 Q878 828 902 828 H1258 Q1282 828 1282 852 V1051 Q1282 1075 1258 1075 H372 Q348 1075 348 1051 V169 Q348 145 372 145 Z" fill="none" stroke="#132238" stroke-width="1.3" stroke-dasharray="5 7" opacity=".38"/>
+    <text x="362" y="138" fill="#3e4b5f">SERVER-ONLY ZONE</text>
+  </svg>
+
+  <!-- 01 browser -->
+  <section class="card p1-browser">
+    <div class="kicker">01 · Client</div>
+    <div class="title"><span class="num">01</span><span class="icon"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="12" rx="2"/><path d="M2 7h16"/><path d="M6 18h8"/></svg></span>Browser / Studio</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot"></span><div><b>React + Vite SPA.</b> Composer, model picker, gallery, credits and settings.</div></div>
+        <div class="row"><span class="dot"></span><div><b>Google sign-in</b> becomes an HTTP-only session cookie. The public Firebase config ships to the client; the provider key never does.</div></div>
+        <div class="row"><span class="dot"></span><div><b>Client jobs:</b> <span class="code">assemblePlane()</span>, <span class="code">uploadMedia()</span>, <span class="code">watchRequest()</span>.</div></div>
+      </div>
+      <div class="stack">
+        <div class="mini"><span>Studio UI</span><span class="chip">state</span></div>
+        <div class="mini"><span>Auth session</span><span class="chip mint">httpOnly</span></div>
+        <div class="mini"><span>Blob upload</span><span class="chip amber">direct</span></div>
+      </div>
+      <div class="note"><b>No server key here.</b> Members always spend the deployment key. The admin may paste a BYOK key, but the app works without it.</div>
+    </div>
+  </section>
+
+  <!-- 02 vercel -->
+  <section class="card p1-vercel">
+    <div class="kicker">02 · Runtime</div>
+    <div class="title"><span class="num">02</span><span class="icon"><svg viewBox="0 0 20 20"><rect x="3" y="2" width="14" height="5" rx="1.5"/><rect x="3" y="9" width="14" height="5" rx="1.5"/><rect x="3" y="16" width="14" height="2" rx="1"/><circle cx="6" cy="4.5" r=".7" fill="currentColor" stroke="none"/><circle cx="6" cy="11.5" r=".7" fill="currentColor" stroke="none"/></svg></span>Vercel Runtime</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot"></span><div><b>Edge router</b> serves the SPA, applies the fallback, and rewrites the studio's public URLs into one function.</div></div>
+      </div>
+      <div class="mini" style="margin-top:8px;display:block;background:#132238;color:#e9eef5;border-color:#132238">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><b style="font-size:11px">api/studio</b><span class="chip amber">one dispatcher</span></div>
+        <div style="font:600 9.3px/1.55 var(--mono);color:#c8d3e2">
+          POST /api/generate<br>
+          GET&nbsp; /api/generate/status<br>
+          GET&nbsp; /api/generate/runs<br>
+          POST /api/generate/recover/:id<br>
+          GET&nbsp; /api/generate/content/:id/:index<br>
+          POST /api/uploads<br>
+          GET&nbsp; /api/providers/health
+        </div>
+      </div>
+      <div class="stack">
+        <div class="mini"><span>api/admin/* ×4</span><span class="chip purple">credits</span></div>
+        <div class="mini"><span>api/auth/* ×3 + health</span><span class="chip">session</span></div>
+        <div class="mini"><span>api/openrouter</span><span class="chip coral">proxy</span></div>
+      </div>
+      <div class="flowline">
+        <span class="chip coral">submit</span><span>→</span>
+        <span class="chip">job doc</span><span>→</span>
+        <span class="chip coral">provider</span><span>→</span>
+        <span class="chip">poll</span><span>→</span>
+        <span class="chip amber">archive</span><span>→</span>
+        <span class="chip mint">settle</span>
+      </div>
+      <div class="note mint"><b>10 functions · Hobby cap 12.</b> Collapsing the studio routes into one function keeps the deployment under the cap.</div>
+    </div>
+  </section>
+
+  <!-- 03 openrouter -->
+  <section class="card p1-openrouter">
+    <div class="kicker">03 · Provider</div>
+    <div class="title"><span class="num">03</span><span class="icon"><svg viewBox="0 0 20 20"><path d="M6 15h8a3 3 0 0 0 .5-6A5 5 0 0 0 5 8a3.5 3.5 0 0 0 1 7Z"/></svg></span>OpenRouter</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot coral"></span><div><b>Images, videos, models.</b> One server key; USD billing; asynchronous video jobs.</div></div>
+      </div>
+      <div class="stack">
+        <div class="mini"><span class="code">POST /videos</span><span>submit</span></div>
+        <div class="mini"><span class="code">GET /videos/{id}</span><span>poll</span></div>
+        <div class="mini"><span class="code">POST /images</span><span>sync</span></div>
+        <div class="mini"><span class="code">GET /videos/models</span><span>capabilities</span></div>
+      </div>
+      <div class="note coral"><b>Only public HTTPS media reaches it.</b> It never sees a Firebase cookie. Seedance edits follow the source clip; fixed ratio/duration are rejected.</div>
+    </div>
+  </section>
+
+  <!-- 04 blob -->
+  <section class="card p1-blob">
+    <div class="kicker">04 · Storage</div>
+    <div class="title"><span class="num">04</span><span class="icon"><svg viewBox="0 0 20 20"><path d="M10 2 18 6v8l-8 4-8-4V6l8-4Z"/><path d="M2 6l8 4 8-4M10 10v8"/></svg></span>Vercel Blob</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot amber"></span><div><b>Public media vault.</b> The browser uploads straight in after a short-lived token; functions archive finished results.</div></div>
+      </div>
+      <div class="stack">
+        <div class="mini"><span class="code">uploads/…</span><span>direct</span></div>
+        <div class="mini"><span class="code">results/…</span><span>archived</span></div>
+        <div class="mini"><span>HTTPS · range-ready</span><span class="chip amber">public</span></div>
+      </div>
+      <div class="note amber"><b>Public on purpose.</b> OpenRouter must fetch the clip. The studio reads it back through the authenticated content route, so Blob never needs to know about users.</div>
+    </div>
+  </section>
+
+  <!-- 05 admin -->
+  <section class="card p1-admin">
+    <div class="kicker">05 · Control</div>
+    <div class="title"><span class="num">05</span><span class="icon"><svg viewBox="0 0 20 20"><path d="M10 2 17 5v5c0 4-3 7-7 8-4-1-7-4-7-8V5l7-3Z"/><path d="M7 10l2 2 4-4"/></svg></span>Admin Console</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot purple"></span><div><b>Only <span class="code">ADMIN_EMAIL</span></b> passes the admin check. Google identity + Firestore role + env email.</div></div>
+        <div class="row"><span class="dot purple"></span><div><b>Grants credits</b> into the ledger, lists users, and reads transactions from <span class="code">/credits</span>.</div></div>
+      </div>
+      <div class="stack">
+        <div class="mini"><span class="code">/api/admin/users</span><span>read</span></div>
+        <div class="mini"><span class="code">/api/admin/credits</span><span>grant</span></div>
+        <div class="mini"><span class="code">/api/admin/transactions</span><span>read</span></div>
+      </div>
+      <div class="note purple"><b>Mints credits; users spend them.</b> Admin runs bypass the ledger; member runs reserve, settle and refund.</div>
+      <div class="note" style="margin-top:8px"><b>Same Vercel runtime.</b> The dashboard is a client of the same Firestore, not a separate server.</div>
+    </div>
+  </section>
+
+  <!-- 06 firestore -->
+  <section class="card p1-fire">
+    <div class="kicker">06 · Memory</div>
+    <div class="title"><span class="num">06</span><span class="icon"><svg viewBox="0 0 20 20"><ellipse cx="10" cy="4" rx="6" ry="2.5"/><path d="M4 4v10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V4"/><path d="M4 9c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/></svg></span>Firestore / Ledger</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot mint"></span><div><b>The state behind the stateless functions.</b> Every run, reservation and balance lives here.</div></div>
+      </div>
+      <div class="stack">
+        <div class="mini"><span class="code">users/{uid}</span><span>balance · reserved · role</span></div>
+        <div class="mini"><span class="code">generationJobs/{requestId}</span><span>status · sources · lease</span></div>
+        <div class="mini"><span class="code">generations/{requestId}</span><span>audit · settled / refunded</span></div>
+        <div class="mini"><span class="code">creditTransactions/*</span><span>grant · reserve · settle</span></div>
+      </div>
+      <div class="note mint"><b>Functions freeze after responding.</b> The job document is the source of truth; every status poll advances the provider job.</div>
+      <div class="mini" style="margin-top:8px"><span>poll lease</span><b>90s</b><span>job timeout</span><b>20m</b></div>
+    </div>
+  </section>
+
+  <!-- 07 secrets -->
+  <section class="card p1-secrets">
+    <div class="kicker">07 · Trust</div>
+    <div class="title"><span class="num">07</span><span class="icon"><svg viewBox="0 0 20 20"><circle cx="7" cy="10" r="3"/><path d="M9.5 10H17M14 10v3M17 10v2"/></svg></span>Secrets &amp; Boundaries</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot"></span><div><span class="code">OPENROUTER_API_KEY</span> · <span class="code">FIREBASE_SERVICE_ACCOUNT_JSON</span> · <span class="code">BLOB_READ_WRITE_TOKEN</span> stay server-side.</div></div>
+        <div class="row"><span class="dot"></span><div><span class="code">ADMIN_EMAIL</span> and <span class="code">USD_TO_ZAR</span> shape access and pricing.</div></div>
+        <div class="row"><span class="dot"></span><div>Content requires a session; Blob is public only because the provider fetches it.</div></div>
+      </div>
+      <div class="note"><b>Keys never leave Vercel.</b> The browser only holds public Firebase config and an HTTP-only cookie.</div>
+    </div>
+  </section>
+
+  <!-- guide -->
+  <aside class="guide">
+    <div class="kicker">Read the map</div>
+    <h2>One loop,<br>seven boxes.</h2>
+    <p>The browser asks. Vercel decides. Firestore remembers. OpenRouter renders. Blob carries the media between them.</p>
+
+    <div class="legend">
+      <div class="leg"><span class="swatch blue"></span><span><b>Blue</b> — browser ↔ Vercel request / response</span></div>
+      <div class="leg"><span class="swatch coral"></span><span><b>Coral</b> — Vercel ↔ OpenRouter submit / poll</span></div>
+      <div class="leg"><span class="swatch mint"></span><span><b>Mint</b> — Vercel ↔ Firestore read / write</span></div>
+      <div class="leg"><span class="swatch amber"></span><span><b>Amber</b> — media upload / archive</span></div>
+      <div class="leg"><span class="swatch dot mint"></span><span><b>Dotted</b> — provider fetches public media</span></div>
+      <div class="leg"><span class="swatch purple"></span><span><b>Purple</b> — admin-only path</span></div>
+    </div>
+
+    <div class="rule2"></div>
+    <h3>Three zones</h3>
+    <p><b style="color:#fff">Browser</b> — untrusted client; no provider key.<br>
+       <b style="color:#fff">Server-only</b> — Vercel functions + Firestore + secrets.<br>
+       <b style="color:#fff">Public edge</b> — OpenRouter and the Blob store.</p>
+
+    <div class="rule2"></div>
+    <h3>Live size</h3>
+    <div class="stat"><span>Vercel functions</span><b>10 / 12</b></div>
+    <div class="stat"><span>Firestore collections</span><b>4</b></div>
+    <div class="stat"><span>Blob prefixes</span><b>2</b></div>
+    <div class="stat"><span>Provider</span><b>OpenRouter</b></div>
+
+    <div class="stamp">← Server key stays here</div>
+  </aside>
+
+  <footer>
+    <div><b>OpenHiggsfield</b> · deployed structure map · production: openhiggsfield-alpha.vercel.app</div>
+    <div>React/Vite · Vercel · Firestore · Vercel Blob · OpenRouter</div>
+  </footer>
+</div>
+
+<!-- ============================== PAGE 2 ============================== -->
+<div class="page">
+  <div class="dots"></div>
+  <div class="frame"></div>
+
+  <header>
+    <div>
+      <div class="brand">OpenHiggsfield · Request lifecycle</div>
+      <h1>One press of Generate</h1>
+      <div class="sub">The same eight stations for an image, a text-to-video run, or a clip edit. Solid lines are requests; dashed lines are the poll that advances an async job.</div>
+    </div>
+    <div class="header-right">
+      <div class="live"><span></span> Production</div>
+      <div class="url">requestId is the thread</div>
+      <div class="meta">Reserve → submit → poll → archive → settle</div>
+    </div>
+  </header>
+  <div class="rule"></div>
+
+  <svg class="wires" viewBox="0 0 1587 1123" aria-hidden="true">
+    <!-- row 1 -->
+    <path d="M375 310 H414" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#ab)"/>
+    <path d="M759 310 H798" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#ab)"/>
+    <path d="M1143 310 H1182" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#ab)"/>
+    <!-- submit -> poll : down the right edge, around the credit lane -->
+    <path d="M1490 450 V600" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="7 6" marker-end="url(#ab)"/>
+    <!-- row 2, right to left -->
+    <path d="M1182 740 H1143" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#ab)"/>
+    <path d="M798 740 H759" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#ab)"/>
+    <path d="M414 740 H375" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#ab)"/>
+  </svg>
+
+  <!-- station 1 -->
+  <section class="card p2-station s1">
+    <div class="kicker">Station 01 · Browser + Auth</div>
+    <div class="title"><span class="num">01</span>Sign in</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot"></span><div>Google → Firebase Auth → <b>HTTP-only session cookie</b>.</div></div>
+        <div class="row"><span class="dot"></span><div>Profile, balance and role load from <span class="code">users/{uid}</span>.</div></div>
+        <div class="row"><span class="dot"></span><div><span class="code">ADMIN_EMAIL</span> decides whether this is the admin console or a member studio.</div></div>
+      </div>
+      <div class="note mint">The cookie is the passport. Every API call re-checks it and the live profile.</div>
+    </div>
+  </section>
+
+  <!-- station 2 -->
+  <section class="card p2-station s2">
+    <div class="kicker">Station 02 · Browser</div>
+    <div class="title"><span class="num">02</span>Compose</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot"></span><div>Pick a model, prompt, settings and media.</div></div>
+        <div class="row"><span class="dot"></span><div><span class="code">parseSettings()</span> repairs stale values; <span class="code">assemblePlane()</span> builds the request.</div></div>
+        <div class="row"><span class="dot"></span><div>The composer shows a ZAR estimate before anything is reserved.</div></div>
+      </div>
+      <div class="note">The server still validates every setting; the client is a convenience, not the boundary.</div>
+    </div>
+  </section>
+
+  <!-- station 3 -->
+  <section class="card p2-station s3">
+    <div class="kicker">Station 03 · Function</div>
+    <div class="title"><span class="num">03</span>Reserve</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot amber"></span><div><span class="code">reserveCredits()</span> turns the estimate into a hold.</div></div>
+        <div class="row"><span class="dot amber"></span><div><span class="code">available = balance − reserved</span> is what a member can actually spend.</div></div>
+        <div class="row"><span class="dot amber"></span><div>Admin runs are bypassed; member runs are not.</div></div>
+      </div>
+      <div class="note amber">A hold is not a charge. It is a promise that the balance can cover the run.</div>
+    </div>
+  </section>
+
+  <!-- station 4 -->
+  <section class="card p2-station s4">
+    <div class="kicker">Station 04 · Function → Provider</div>
+    <div class="title"><span class="num">04</span>Submit</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot coral"></span><div><span class="code">POST /api/generate</span> validates, reserves, creates a job, then submits.</div></div>
+        <div class="row"><span class="dot coral"></span><div>OpenRouter returns a job id: <span class="code">/videos</span> async, <span class="code">/images</span> sync.</div></div>
+        <div class="row"><span class="dot coral"></span><div>Seedance edits: omit ratio/duration. Flux edits: keep source geometry.</div></div>
+      </div>
+      <div class="note coral">The <span class="code">requestId</span> is the thread the browser will pull until the job is terminal.</div>
+    </div>
+  </section>
+
+  <!-- station 8 -->
+  <section class="card p2-station s8">
+    <div class="kicker">Station 08 · Browser ↔ Function ↔ Blob</div>
+    <div class="title"><span class="num">08</span>View / reuse</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot"></span><div>The gallery reads <span class="code">/api/generate/content/:id/:index</span>.</div></div>
+        <div class="row"><span class="dot"></span><div>The route checks ownership, then streams from Blob with range support.</div></div>
+        <div class="row"><span class="dot"></span><div>The run log restores a finished result that never reached browser history.</div></div>
+      </div>
+      <div class="note">Blob is public; the content route is the private front door.</div>
+    </div>
+  </section>
+
+  <!-- station 7 -->
+  <section class="card p2-station s7">
+    <div class="kicker">Station 07 · Function → Firestore</div>
+    <div class="title"><span class="num">07</span>Settle</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot mint"></span><div>Provider <span class="code">usage.cost</span> → ZAR cents → <span class="code">settleCredits()</span>.</div></div>
+        <div class="row"><span class="dot mint"></span><div>The hold is released; the real charge is recorded.</div></div>
+        <div class="row"><span class="dot mint"></span><div>Failure or timeout → <span class="code">refundCredits()</span>; the job is marked failed.</div></div>
+      </div>
+      <div class="note mint">No silent charge. The ledger has a reservation, a settlement or a refund for every run.</div>
+    </div>
+  </section>
+
+  <!-- station 6 -->
+  <section class="card p2-station s6">
+    <div class="kicker">Station 06 · Function → Blob</div>
+    <div class="title"><span class="num">06</span>Archive</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot amber"></span><div>The provider's output is downloaded and written to <span class="code">results/…</span>.</div></div>
+        <div class="row"><span class="dot amber"></span><div>The job flips to <b>completed</b> with stable content URLs.</div></div>
+        <div class="row"><span class="dot amber"></span><div>Signed provider links can expire; the archive is the durable copy.</div></div>
+      </div>
+      <div class="note amber">A finished render should outlive the provider's signed URL.</div>
+    </div>
+  </section>
+
+  <!-- station 5 -->
+  <section class="card p2-station s5">
+    <div class="kicker">Station 05 · Browser ↔ Function</div>
+    <div class="title"><span class="num">05</span>Poll</div>
+    <div class="body">
+      <div class="rows">
+        <div class="row"><span class="dot coral"></span><div><span class="code">watchRequest()</span> asks for all active ids every 4 seconds.</div></div>
+        <div class="row"><span class="dot coral"></span><div><span class="code">/api/generate/status</span> claims a short lease and asks OpenRouter once.</div></div>
+        <div class="row"><span class="dot coral"></span><div>Vercel functions freeze after responding, so the poll is the worker.</div></div>
+      </div>
+      <div class="note coral">Two tabs cannot settle the same job twice: Firestore is the referee.</div>
+    </div>
+  </section>
+
+  <!-- credit lane -->
+  <section class="p2-credit">
+    <div class="kicker">Credit lane · the money follows the job</div>
+    <div class="lane-stamp">Every run ends<br>settled or refunded</div>
+    <div class="creditflow">
+      <span class="pill">balance</span><span class="arrow">−</span>
+      <span class="pill">reserved</span><span class="arrow">=</span>
+      <span class="pill">available</span><span class="arrow">→</span>
+      <span class="pill">estimate → reserve</span><span class="arrow">→</span>
+      <span class="pill">actual usage → settle</span><span class="arrow">→</span>
+      <span class="pill">failure → refund</span>
+    </div>
+  </section>
+
+  <!-- callouts -->
+  <section class="p2-callout left">
+    <div class="kicker">Failure lane</div>
+    <h3><span class="dot coral" style="margin-top:0"></span>If the render does not land</h3>
+    <p>Provider 4xx/5xx, a lost submit, or a 20-minute timeout: refund the hold, mark the job failed, and leave a retry/recover path. The studio shows the provider's message, not a silent charge.</p>
+    <p><b>Recover</b> re-reads the provider for a render that was already paid for.</p>
+  </section>
+
+  <section class="p2-callout right">
+    <div class="kicker">Edit lane</div>
+    <h3><span class="dot" style="margin-top:0"></span>Video edits are a special shape</h3>
+    <p><b>Seedance:</b> omit <span class="code">aspect_ratio</span> and <span class="code">duration</span>; the output follows the source. Source must be 4–30s. <b>Flux Video Edit:</b> source geometry, flat video hold. The UI hides controls the provider ignores.</p>
+    <p>The source clip arrives as a public HTTPS Blob URL; the authenticated content route is only for the studio.</p>
+  </section>
+
+  <footer>
+    <div><b>OpenHiggsfield</b> · one press from the live studio · 170 tests · production: openhiggsfield-alpha.vercel.app</div>
+    <div>Every run is a requestId, a job document, and a ledger row.</div>
+  </footer>
+</div>
+
+</body>
+</html>
