@@ -293,6 +293,24 @@ export async function assertVideoSettings(plane: ValidPlane, key: string): Promi
   }
 }
 
+/**
+ * Seedance treats a clip input as an edit: the output inherits the source's
+ * geometry and length. The provider rejects the composer's normal ratio and
+ * duration with a hard 400 for that task, so override them at submit time.
+ */
+export function applySeedanceEditOverrides(
+  plane: ValidPlane,
+  body: Record<string, unknown>,
+): boolean {
+  const editing =
+    /seedance/i.test(plane.model.providerModel) &&
+    (plane.mode === "video-to-video" || (plane.media.video?.length ?? 0) > 0);
+  if (!editing) return false;
+  body.aspect_ratio = "adaptive";
+  body.duration = -1;
+  return true;
+}
+
 /* ------------------------------- OpenRouter ------------------------------ */
 
 export function orHeaders(key: string): Record<string, string> {

@@ -16,6 +16,7 @@ import {
   publicInputUrl,
   usageCostUsd,
   videoStatus,
+  applySeedanceEditOverrides,
   type ValidPlane,
 } from "./_core.js";
 import { getJob, updateJob, type JobRecord, type JobSource } from "./_store.js";
@@ -139,6 +140,12 @@ async function submitVideo(plane: ValidPlane, key: string): Promise<string> {
     (url: string) => url,
     (url: string) => url,
   );
+
+  /* Seedance treats a clip input as an edit: the output must inherit the
+     source's geometry and length. The provider rejects the composer's normal
+     ratio/duration with a hard 400 in that case. */
+  applySeedanceEditOverrides(plane, body);
+
   const submit = await orFetch("/videos", key, body);
   const id = submit.id ?? submit.request_id ?? (submit.data as Record<string, unknown>)?.id;
   if (typeof id !== "string" || !id) {

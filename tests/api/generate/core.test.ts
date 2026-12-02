@@ -4,6 +4,7 @@ import type { VercelRequest } from "@vercel/node";
 import { resolveOpenRouterKey } from "../../../api/_auth.js";
 import {
   GenerationError,
+  applySeedanceEditOverrides,
   jobView,
   usageCostUsd,
   validatePlane,
@@ -117,6 +118,44 @@ describe("live provider settings", () => {
     expect(() =>
       validateVideoSettings(mischief({ duration: 5, resolution: "720p", aspectRatio: "16:9" }), spec),
     ).not.toThrow();
+  });
+});
+
+describe("Seedance edit parameters", () => {
+  const seedance = validatePlane({
+    provider: "openrouter",
+    providerModel: "bytedance/seedance-2.0-mini",
+    surface: "video",
+    mode: "video-to-video",
+    prompt: { text: "make the on-screen text legible" },
+    media: { video: [{ url: "https://example.com/source.mp4" }] },
+    settings: { aspectRatio: "16:9", duration: 5, resolution: "480p" },
+  });
+
+  it("forces adaptive ratio and source duration for a Seedance clip edit", () => {
+    const body: Record<string, unknown> = { aspect_ratio: "16:9", duration: 5 };
+    expect(applySeedanceEditOverrides(seedance, body)).toBe(true);
+    expect(body.aspect_ratio).toBe("adaptive");
+    expect(body.duration).toBe(-1);
+  });
+
+  it("leaves text-to-video and other providers alone", () => {
+    const text = validatePlane({
+      provider: "openrouter",
+      providerModel: "bytedance/seedance-2.0-mini",
+      surface: "video",
+      mode: "text-to-video",
+      prompt: { text: "a boat" },
+      settings: { aspectRatio: "16:9", duration: 5 },
+    });
+    const textBody: Record<string, unknown> = { aspect_ratio: "16:9", duration: 5 };
+    expect(applySeedanceEditOverrides(text, textBody)).toBe(false);
+    expect(textBody.duration).toBe(5);
+
+    const other = { ...seedance, model: { ...seedance.model, providerModel: "runway/aleph-2" } };
+    const otherBody: Record<string, unknown> = { aspect_ratio: "16:9", duration: 5 };
+    expect(applySeedanceEditOverrides(other, otherBody)).toBe(false);
+    expect(otherBody.aspect_ratio).toBe("16:9");
   });
 });
 
