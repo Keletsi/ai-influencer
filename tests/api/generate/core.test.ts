@@ -132,11 +132,11 @@ describe("Seedance edit parameters", () => {
     settings: { aspectRatio: "16:9", duration: 5, resolution: "480p" },
   });
 
-  it("forces adaptive ratio and source duration for a Seedance clip edit", () => {
+  it("removes fixed ratio and duration for a Seedance clip edit", () => {
     const body: Record<string, unknown> = { aspect_ratio: "16:9", duration: 5 };
     expect(applySeedanceEditOverrides(seedance, body)).toBe(true);
-    expect(body.aspect_ratio).toBe("adaptive");
-    expect(body.duration).toBe(-1);
+    expect(body.aspect_ratio).toBeUndefined();
+    expect(body.duration).toBeUndefined();
   });
 
   it("leaves text-to-video and other providers alone", () => {

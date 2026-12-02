@@ -295,8 +295,9 @@ export async function assertVideoSettings(plane: ValidPlane, key: string): Promi
 
 /**
  * Seedance treats a clip input as an edit: the output inherits the source's
- * geometry and length. The provider rejects the composer's normal ratio and
- * duration with a hard 400 for that task, so override them at submit time.
+ * geometry and length. OpenRouter rejects a fixed ratio/duration — and also
+ * rejects the word "adaptive" in the ratio enum. The accepted shape is to
+ * omit both and let the model fill them from the source.
  */
 export function applySeedanceEditOverrides(
   plane: ValidPlane,
@@ -306,8 +307,8 @@ export function applySeedanceEditOverrides(
     /seedance/i.test(plane.model.providerModel) &&
     (plane.mode === "video-to-video" || (plane.media.video?.length ?? 0) > 0);
   if (!editing) return false;
-  body.aspect_ratio = "adaptive";
-  body.duration = -1;
+  delete body.aspect_ratio;
+  delete body.duration;
   return true;
 }
 

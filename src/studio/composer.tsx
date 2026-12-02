@@ -114,7 +114,15 @@ export function Composer({
   const native = countSetting(model);
   const counts = native ? native.counts : STUDIO_COUNTS;
   const batchValue = native ? Number(values[native.key]) || counts[0]! : batch;
-  const settingKeys = Object.keys(model.settings).filter((key) => key !== native?.key);
+  /* Seedance edits inherit the source clip's ratio and length; showing those
+     pills would promise a control the provider ignores. */
+  const seedanceEdit =
+    surface === "video" && mode === "video-to-video" && /seedance/i.test(model.providerModel);
+  const settingKeys = Object.keys(model.settings).filter(
+    (key) =>
+      key !== native?.key &&
+      !(seedanceEdit && (key === "aspectRatio" || key === "duration")),
+  );
 
   function setBatchValue(next: number) {
     if (!native) {
