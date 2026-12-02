@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 
+import { MotionStudy } from "./MotionStudy";
+
 /**
- * How long to wait before wiring up the banner videos.
+ * How long to wait before wiring up the banner video.
  *
- * Delaying the video mounts keeps the hero's first paint cheap: the poster
- * images sell the banner on their own, fonts/indexing/first paint land first,
- * and then the loops fade in on top.
+ * Delaying the video mount keeps the hero's first paint cheap: the poster
+ * image sells the banner on its own, fonts/indexing/first paint land first,
+ * and then the loop fades in on top.
  */
 const MEDIA_IDLE_MS = 1200;
 
@@ -75,52 +77,26 @@ export const HeroBackdrop = () => {
   );
 };
 
-const SOURCE_LABELS = [
-  { src: "/banner/wan-hero.mp4", poster: "/banner/wan-hero.jpg", label: "Alibaba Wan 3.0 Prime" },
-  { src: "/banner/keth-sample.mp4", poster: "/banner/keth-sample.jpg", label: "Performance clip" },
-];
-
 /**
- * Hero showcase card: the performance clip that drives motion, in a contained
- * frame that also credits the model behind the backdrop. Both layers are
- * lazy-mounted so the card adds nothing to first paint until the viewport is
- * ~1.2 MB of video behind on bandwidth.
+ * Hero showcase card: an original motion study, not stock or generated media.
+ *
+ * The backdrop above stays as the Wan render; this card is drawn in code so
+ * the page has a living visual without another 1 MB video download.
  */
-export const SampleShowcase = () => {
-  const motionOk = useEnhancedMedia();
+export const SampleShowcase = () => (
+  <figure className="relative w-full max-w-sm justify-self-center lg:max-w-[300px]">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <MotionStudy />
+    </div>
 
-  return (
-    <figure className="relative w-full max-w-sm justify-self-center lg:max-w-[300px]">
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        {motionOk ? (
-          <video
-            src={SOURCE_LABELS[1].src}
-            poster={SOURCE_LABELS[1].poster}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            className="aspect-[4/5] h-full w-full object-cover"
-          />
-        ) : (
-          <img
-            src={SOURCE_LABELS[1].poster}
-            alt="Performance clip sample"
-            className="aspect-[4/5] h-full w-full object-cover"
-          />
-        )}
-      </div>
-
-      <figcaption className="mt-3 space-y-2">
-        <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-secondary-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-          Performance clip drives the motion
-        </p>
-        <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-          Backdrop rendered by {SOURCE_LABELS[0].label}
-        </p>
-      </figcaption>
-    </figure>
-  );
-};
+    <figcaption className="mt-3 space-y-2">
+      <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-secondary-foreground">
+        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+        An original motion study
+      </p>
+      <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+        Drawn in code · backdrop rendered by Alibaba Wan 3.0 Prime
+      </p>
+    </figcaption>
+  </figure>
+);

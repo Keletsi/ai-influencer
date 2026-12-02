@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { KeyRound, Sparkles, Upload, Wand2, ArrowRight } from "lucide-react";
+import { CheckCircle2, HelpCircle, KeyRound, Sparkles, Upload, Wand2, ArrowRight } from "lucide-react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { HeroBackdrop, SampleShowcase } from "@/components/layout/HeroMedia";
@@ -528,51 +528,140 @@ const Index = () => {
           <RecentRenders />
         </div>
 
-        {/* How it works */}
+        {/* Motion playbook: input guidance + Q&A */}
         <section
           id="how-it-works"
           className="mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
         >
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            How it works
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Three steps, no timeline editing.
-          </p>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+                Motion playbook
+              </span>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+                How it works, in practice
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                The input choices that matter, plus the questions we hear most
+                before a first render.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {["3–10s clip", "One clear subject", "Draft at 720p", "ZAR estimate before run"].map(
+                (chip) => (
+                  <span
+                    key={chip}
+                    className="rounded-full border border-border bg-background px-3 py-1 text-[11px] font-medium text-secondary-foreground"
+                  >
+                    {chip}
+                  </span>
+                ),
+              )}
+            </div>
+          </div>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {[
-              {
-                icon: Upload,
-                title: "Upload",
-                body: "A front-facing portrait of your influencer and a clip with the movement you want.",
-              },
-              {
-                icon: Wand2,
-                title: "Generate",
-                body: "Pick resolution, format and motion strength, then send the job to your OpenRouter key.",
-              },
-              {
-                icon: Sparkles,
-                title: "Publish",
-                body: "Preview and download the finished video. It stays indexed by job ID for later.",
-              },
-            ].map((step) => (
-              <div
-                key={step.title}
-                className="rounded-xl border border-border bg-card p-5"
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary">
-                  <step.icon className="h-4 w-4 text-primary" />
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                {
+                  icon: Upload,
+                  title: "Start with a clean portrait",
+                  body: "Front-facing, evenly lit, no hands or hair across the face. A clean crop gives the model more to work with.",
+                },
+                {
+                  icon: Wand2,
+                  title: "Use one continuous performance",
+                  body: "One subject, one take, 3–10 seconds. Keep the camera steady and the whole body in frame.",
+                },
+                {
+                  icon: Sparkles,
+                  title: "Tune for a natural result",
+                  body: "Start at 720p and 9:16. Motion strength 55–75 is the natural range; push it higher only for stylised movement.",
+                },
+                {
+                  icon: CheckCircle2,
+                  title: "Review the details first",
+                  body: "Check face, hands and background before you publish. If they drift, shorten the clip or lower the strength and retry.",
+                },
+              ].map((step) => (
+                <div
+                  key={step.title}
+                  className="rounded-xl border border-border bg-card p-5 shadow-sm"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary">
+                    <step.icon className="h-4 w-4 text-primary" />
+                  </span>
+                  <h3 className="mt-3 text-sm font-semibold text-foreground">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    {step.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary">
+                  <HelpCircle className="h-4 w-4 text-primary" />
                 </span>
-                <h3 className="mt-3 text-sm font-semibold text-foreground">
-                  {step.title}
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  {step.body}
-                </p>
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Questions, answered
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    Short answers to the things that trip people up.
+                  </p>
+                </div>
               </div>
-            ))}
+
+              <div className="mt-3 divide-y divide-border">
+                {[
+                  {
+                    q: "Do I need my own OpenRouter key?",
+                    a: "No. Members use the deployment key. Only the configured admin can add a browser key, and it is optional.",
+                  },
+                  {
+                    q: "What happens when a render fails?",
+                    a: "The credit hold is refunded and the run is marked failed. Read the provider message, then retry with a supported model or a shorter clip.",
+                  },
+                  {
+                    q: "Why does video editing need a public URL?",
+                    a: "OpenRouter fetches the source clip itself. The deployed app uploads it to Vercel Blob and passes a public HTTPS URL; localhost needs a tunnel.",
+                  },
+                  {
+                    q: "Why do faces, hands or text drift?",
+                    a: "These models approximate motion and pixels. One subject, a short steady clip and a lower motion strength reduce drift; exact on-screen text is safer added in post.",
+                  },
+                  {
+                    q: "What does the ZAR estimate mean?",
+                    a: (
+                      <>
+                        It is a hold for the selected model and duration. The
+                        provider&apos;s actual USD cost settles at{" "}
+                        <code className="rounded bg-secondary px-1 py-0.5 font-mono text-[11px]">
+                          USD_TO_ZAR
+                        </code>
+                        ; failures refund.
+                      </>
+                    ),
+                  },
+                ].map((item) => (
+                  <details key={item.q} className="group py-3">
+                    <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
+                      <span>{item.q}</span>
+                      <span className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-45">
+                        +
+                      </span>
+                    </summary>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                      {item.a}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
       </main>

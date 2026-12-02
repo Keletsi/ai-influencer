@@ -1,0 +1,306 @@
+.motion-study {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 18% 8%, rgba(37, 99, 235, 0.38), transparent 42%),
+    radial-gradient(circle at 88% 92%, rgba(226, 95, 76, 0.34), transparent 44%),
+    #0b1629;
+  color: #f8f1e4;
+  isolation: isolate;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+.motion-study *,
+.motion-study *::before,
+.motion-study *::after {
+  box-sizing: border-box;
+}
+
+.ms-noise {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 0.6px, transparent 0.8px);
+  background-size: 3px 3px;
+}
+
+.ms-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image:
+    linear-gradient(rgba(248, 241, 228, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(248, 241, 228, 0.07) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(circle at 50% 52%, #000 22%, transparent 78%);
+  -webkit-mask-image: radial-gradient(circle at 50% 52%, #000 22%, transparent 78%);
+}
+
+.ms-glow {
+  position: absolute;
+  z-index: 0;
+  width: 76%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(34px);
+  opacity: 0.62;
+  mix-blend-mode: screen;
+}
+
+.ms-glow-a {
+  left: -26%;
+  top: -18%;
+  background: radial-gradient(circle, #4f8df7 0%, rgba(79, 141, 247, 0) 68%);
+  animation: ms-drift 15s ease-in-out infinite;
+}
+
+.ms-glow-b {
+  right: -30%;
+  bottom: -18%;
+  background: radial-gradient(circle, #ef735f 0%, rgba(239, 115, 95, 0) 68%);
+  animation: ms-drift 19s ease-in-out infinite reverse;
+}
+
+.ms-rings {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.ms-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 82%;
+  aspect-ratio: 1;
+  border: 1px dashed rgba(248, 241, 228, 0.25);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: ms-spin 42s linear infinite;
+}
+
+.ms-ring-b {
+  width: 56%;
+  border-style: solid;
+  border-color: rgba(248, 241, 228, 0.12);
+  animation-duration: 29s;
+  animation-direction: reverse;
+}
+
+.ms-frames {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.ms-frame {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid rgba(248, 241, 228, 0.38);
+  border-radius: 10px;
+  background: linear-gradient(158deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02));
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(1.5px);
+}
+
+.ms-frame-0 {
+  left: 11%;
+  top: 18%;
+  width: 48%;
+  height: 32%;
+  transform: rotate(-7deg);
+  animation: ms-float 9s ease-in-out infinite;
+}
+
+.ms-frame-1 {
+  right: 8%;
+  top: 27%;
+  width: 43%;
+  height: 27%;
+  transform: rotate(7deg);
+  animation: ms-float 11s ease-in-out -3s infinite reverse;
+}
+
+.ms-frame-2 {
+  left: 18%;
+  bottom: 24%;
+  width: 58%;
+  height: 30%;
+  transform: rotate(3deg);
+  animation: ms-float 10s ease-in-out -5s infinite;
+}
+
+.ms-frame-3 {
+  right: 9%;
+  bottom: 12%;
+  width: 31%;
+  height: 21%;
+  transform: rotate(-12deg);
+  animation: ms-float 8s ease-in-out -2s infinite reverse;
+}
+
+.ms-arch {
+  position: absolute;
+  left: 50%;
+  bottom: -24%;
+  width: 82%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 0 0 / 70% 70% 0 0;
+  background: linear-gradient(180deg, rgba(126, 180, 255, 0.92), rgba(37, 99, 235, 0.08));
+}
+
+.ms-frame-1 .ms-arch {
+  background: linear-gradient(180deg, rgba(248, 241, 228, 0.9), rgba(226, 95, 76, 0.08));
+}
+
+.ms-frame-2 .ms-arch {
+  background: linear-gradient(180deg, rgba(242, 196, 109, 0.88), rgba(226, 95, 76, 0.08));
+}
+
+.ms-frame-3 .ms-arch {
+  background: linear-gradient(180deg, rgba(158, 231, 214, 0.9), rgba(29, 148, 132, 0.08));
+}
+
+.ms-tick {
+  position: absolute;
+  right: 9%;
+  top: 9%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f2c46d;
+  box-shadow: 0 0 0 3px rgba(242, 196, 109, 0.16);
+}
+
+.ms-type {
+  position: absolute;
+  left: 8%;
+  bottom: 14%;
+  z-index: 5;
+}
+
+.ms-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(248, 241, 228, 0.72);
+}
+
+.ms-title {
+  display: block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 0.82;
+  letter-spacing: -0.065em;
+  background: linear-gradient(100deg, #f8f1e4 8%, #8ec5ff 42%, #f2c46d 72%, #f8f1e4 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ms-shimmer 8s ease-in-out infinite;
+}
+
+.ms-sub {
+  display: block;
+  margin-top: 7px;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 7px;
+  letter-spacing: 0.18em;
+  color: rgba(248, 241, 228, 0.62);
+}
+
+.ms-scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.9), transparent);
+  box-shadow: 0 0 24px 6px rgba(142, 197, 255, 0.35);
+  animation: ms-scan 7.5s ease-in-out infinite;
+}
+
+.ms-meta {
+  position: absolute;
+  top: 7%;
+  left: 8%;
+  right: 8%;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 6.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(248, 241, 228, 0.55);
+}
+
+@keyframes ms-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(7%, -5%, 0) scale(1.12);
+  }
+}
+
+@keyframes ms-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+@keyframes ms-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes ms-scan {
+  0% {
+    transform: translateX(10%);
+    opacity: 0;
+  }
+  14%,
+  84% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(95%);
+    opacity: 0;
+  }
+}
+
+@keyframes ms-shimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-study *,
+  .motion-study *::before,
+  .motion-study *::after {
+    animation: none !important;
+  }
+}
