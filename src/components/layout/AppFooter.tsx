@@ -51,7 +51,7 @@ export const AppFooter = () => {
                   </a>
                 </li>
                 <li>
-                  <a href="/motion#how-it-works" className="hover:text-primary">
+                  <a href="/how-it-works" className="hover:text-primary">
                     How it works
                   </a>
                 </li>

@@ -8,6 +8,7 @@ import Studio from "./pages/Studio";
 import MotionTransfer from "./pages/Index";
 import SoundStudio from "./pages/SoundStudio";
 import Credits from "./pages/Credits";
+import HowItWorks from "./pages/HowItWorks";
 import NotFound from "./pages/NotFound";
 import { AuthProvider } from "./auth/AuthProvider";
 import { RequireAuth } from "./auth/RequireAuth";
@@ -64,6 +65,15 @@ const App = () => (
                 element={
                   <RequireAuth>
                     <Credits />
+                  </RequireAuth>
+                }
+              />
+              {/* Application guide: studio, motion, sound, credits and pipeline. */}
+              <Route
+                path="/how-it-works"
+                element={
+                  <RequireAuth>
+                    <HowItWorks />
                   </RequireAuth>
                 }
               />

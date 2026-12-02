@@ -226,10 +226,10 @@
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 960px) {
   /* Two rows: identity and account keep the first line, the services get the
      second one to themselves. A single row cannot hold four links plus the
-     status, keys and account without pushing the page wider than the phone. */
+     status, keys and account without pushing the page wider than the viewport. */
   .apphdr-inner {
     height: auto;
     flex-wrap: wrap;
@@ -259,6 +259,9 @@
     padding: 6px 8px;
     font-size: 12.5px;
   }
+}
+
+@media (max-width: 620px) {
   .apphdr-word {
     display: none;
   }
