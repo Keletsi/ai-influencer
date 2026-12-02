@@ -18,9 +18,9 @@ export const AppFooter = () => {
               </span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              One studio for motion, images, characters and video edits — plus a
-              dedicated motion-transfer service. Admin-managed provider access during
-              testing; your renders stay in your browser.
+              One studio for motion, images, characters and video edits - plus a
+              dedicated motion-transfer service. Admin-managed provider access;
+              completed runs stay in your gallery and run log.
             </p>
           </div>
 
